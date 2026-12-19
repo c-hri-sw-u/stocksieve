@@ -394,6 +394,13 @@
   .item .ops .ghost { padding: 5px; }
   .item input.rn { flex: 1; margin: 6px 10px; border: 1px solid var(--muted); border-radius: 6px; background: var(--bg); padding: 4px 8px; font-size: 14px; }
   .libempty { font-size: 13px; color: var(--muted); padding: 18px 12px; }
+  .libfoot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border-top: 1px solid var(--line); padding: 6px 10px 6px 16px; font-size: 13px; color: var(--muted); }
+  .libfoot[hidden] { display: none; }
+  .libkey { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+  .libkey input { margin: 0; accent-color: var(--text); }
+  .libwarn { color: var(--warn); }
+  .libio { margin-left: auto; display: flex; gap: 2px; }
+  .libio .ghost { padding: 4px 8px; font-size: 13px; }
   .star { display: inline-flex; align-items: center; gap: 4px; }
   .star[aria-pressed="true"] { color: var(--text); }
   .favname { border: none; border-bottom: 1px solid var(--box); background: transparent; font-size: 13px; padding: 2px 2px; color: var(--text); max-width: 40vw; }
@@ -459,6 +466,12 @@
         <input class="libsearch" id="libq" type="search" placeholder="搜索" aria-label="搜索规则">
       </div>
       <ul class="items" id="libList" role="listbox"></ul>
+      <div class="libfoot" id="libfoot">
+        <label class="libkey"><input type="checkbox" id="expKey"> 同时导出 API key</label>
+        <span class="libwarn" id="expWarn" hidden>文件里的 key 是明文，别分享给别人</span>
+        <span class="libio"><button class="ghost" id="expBtn" title="把收藏的规则存成一个文件">导出</button><button class="ghost" id="impBtn" title="从导出的文件恢复收藏">导入</button></span>
+        <input type="file" id="impFile" accept=".json,application/json" hidden>
+      </div>
     </div>
   </div>
   <div class="examples" id="examples">试试</div>
@@ -1111,6 +1124,7 @@ const ICON_EDIT = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" s
 const ICON_DEL = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>`;
 
 function drawLib() {
+  $("#libfoot").hidden = libTab !== "saved";
   $("#tabSaved").setAttribute("aria-selected", libTab === "saved");
   $("#tabEx").setAttribute("aria-selected", libTab === "examples");
   const kw = $("#libq").value.trim().toLowerCase();
@@ -1123,7 +1137,7 @@ function drawLib() {
   }
   if (libActive >= libItems.length) libActive = 0;
   if (!libItems.length) {
-    ul.innerHTML = `<li class="libempty">${kw ? "没有匹配的规则" : libTab === "saved" ? "还没有收藏。筛选后点结果上方的 ☆ 就能存下来。" : "没有示例"}</li>`;
+    ul.innerHTML = `<li class="libempty">${kw ? "没有匹配的规则" : libTab === "saved" ? "还没有收藏。筛选后点结果上方的 ☆ 就能存下来；以前导出过的，点右下角「导入」。" : "没有示例"}</li>`;
     return;
   }
   ul.innerHTML = libItems.map((it, i) => `<li class="item" role="option" data-i="${i}">
@@ -1147,6 +1161,60 @@ function drawLib() {
   });
   markActive();
 }
+
+// ---- 导出 / 导入收藏（换浏览器、或浏览器数据被清掉时用）。API key 默认不导出
+$("#expKey").onchange = () => { $("#expWarn").hidden = !$("#expKey").checked; };
+$("#expBtn").onclick = () => {
+  const withKey = $("#expKey").checked;
+  const out = { app: "stocksieve", version: 1, exported_at: nowISO(), saved: loadSaved() };
+  try { const c = JSON.parse(localStorage.getItem(COLS_KEY) || "null"); if (c) out.cols = c; } catch (e) {}
+  if (withKey) out.ai = { provider: ai.provider, keys: ai.keys, models: ai.models, effort: ai.effort };
+  if (!out.saved.length && !(withKey && Object.values(ai.keys).some(Boolean))) { showToast("还没有可以导出的收藏", null, 2500); return; }
+  const blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `stocksieve-saved-${nowISO().slice(0, 10)}${withKey ? "-with-key" : ""}.json`;
+  a.click();  // 不挂到页面上，免得这次点击把规则库弹层关掉
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  showToast(`已导出 ${out.saved.length} 条收藏${withKey ? "和 API key" : ""}`, null, 2500);
+};
+$("#impBtn").onclick = () => { $("#impFile").value = ""; $("#impFile").click(); };
+$("#impFile").onchange = async () => {
+  const f = $("#impFile").files[0]; if (!f) return;
+  let j;
+  try { j = JSON.parse(await f.text()); } catch (e) { j = null; }
+  const list = Array.isArray(j) ? j : j?.saved;  // 也认只有收藏数组的文件
+  if (!Array.isArray(list)) { showToast("这个文件不是导出的收藏", null, 3000); return; }
+  const before = loadSaved(), beforeAI = JSON.stringify(ai), beforeCols = localStorage.getItem(COLS_KEY);
+  const merged = before.slice(), ids = new Set(before.map((x) => x.id));
+  let added = 0, dup = 0;
+  for (const s of list) {
+    if (!s || typeof s.query !== "string" || !s.query.trim()) continue;
+    if (merged.some((x) => sameRule(x, s))) { dup++; continue; }
+    const r = { ...s, name: s.name || s.query.slice(0, 16), created_at: s.created_at || nowISO() };
+    if (!r.id || ids.has(r.id)) r.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    ids.add(r.id); merged.push(r); added++;
+  }
+  storeSaved(merged);
+  if (j && !Array.isArray(j) && j.cols) { try { localStorage.setItem(COLS_KEY, JSON.stringify(j.cols)); } catch (e) {} }
+  let gotKey = false;
+  const ia = j && !Array.isArray(j) ? j.ai : null;
+  if (ia && ia.keys && Object.values(ia.keys).some(Boolean)) {
+    // 文件里带 key 才覆盖 AI 设置；没带就不动现在的
+    for (const [p, k] of Object.entries(ia.keys)) if (k) { ai.keys[p] = k; delete ai.status[p]; }
+    if (ia.provider) ai.provider = ia.provider;
+    Object.assign(ai.models, ia.models || {});
+    if (ia.effort) ai.effort = ia.effort;
+    saveAI(); drawAIDot(); gotKey = true;
+  }
+  drawLib(); drawFav();
+  const msg = (added ? `导入了 ${added} 条收藏` : "没有新的收藏") + (dup ? `（${dup} 条已经有了）` : "") + (gotKey ? "，API key 也恢复了" : "");
+  showToast(msg, () => {
+    storeSaved(before);
+    try { beforeCols === null ? localStorage.removeItem(COLS_KEY) : localStorage.setItem(COLS_KEY, beforeCols); } catch (e) {}
+    ai = JSON.parse(beforeAI); saveAI(); drawAIDot(); drawLib(); drawFav();
+  }, 6000);
+};
 
 const isNum = (v) => typeof v === "number";
 const PAGE = 300;  // 先画前 300 行，避免全市场结果一次渲染太慢
