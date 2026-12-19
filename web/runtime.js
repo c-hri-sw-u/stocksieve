@@ -190,7 +190,9 @@
       return;
     }
     if (mode === "full") { await XGStore.clear(); index.files = {}; saveIndex(index); }
-    const m = await (await realFetch("data/manifest.json", { cache: "no-cache", signal })).json();
+    const mr = await realFetch("data/manifest.json", { cache: "no-cache", signal });
+    if (!mr.ok) throw new Error(`获取文件清单失败：HTTP ${mr.status}，请稍后重试`);
+    const m = await mr.json();
     index.remote = { last_date: m.last_date, generated_at: m.generated_at, total_size: m.total_size };
     // 先下现有数据，再从新到旧下历史（中途取消时，已下的历史也能接上用）
     const need = wanted(m).filter((f) => !has(f));
@@ -249,7 +251,12 @@
 
   // ---------------------------------------------------------------- 筛选
   let examplesCache = null;
-  const examples = async () => examplesCache || (examplesCache = await (await realFetch("examples.json")).json());
+  const examples = async () => {
+    if (examplesCache) return examplesCache;
+    const r = await realFetch("examples.json");
+    if (!r.ok) throw new Error(`读取示例失败：HTTP ${r.status}，请刷新页面`);
+    return (examplesCache = await r.json());
+  };
 
   async function screen(req) {
     const t0 = performance.now();
