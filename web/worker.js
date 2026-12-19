@@ -16,6 +16,20 @@ const PACKAGES = ["numpy", "pandas", "pyarrow"];
 // py.loadPackage 某个包下载或加载失败时不会报错，只在控制台打一行「Failed to load pyarrow」就继续，
 // 之后读数据才报 ModuleNotFoundError: No module named 'pyarrow'。所以装完要逐个检查，缺了就再试一次，
 // 还缺就报错（换下一个地址，或者把真正的原因告诉页面）。
+// 下载筛选程序的源码：不检查状态的话，503 之类的错误页会被当成 Python 代码写进去，报出看不懂的语法错误
+async function getText(url) {
+  let err = null;
+  for (let i = 0; i < 3; i++) {
+    try {
+      const r = await fetch(url, { cache: "no-cache" });
+      if (r.ok) return await r.text();
+      err = new Error(`下载 ${url} 失败：HTTP ${r.status}`);
+    } catch (e) { err = new Error(`下载 ${url} 失败：${e.message || e}`); }
+    await new Promise((res) => setTimeout(res, 1000 * (i + 1)));
+  }
+  throw err;
+}
+
 async function loadPackages() {
   let missing = PACKAGES, errors = [];
   for (let i = 0; i < 2 && missing.length; i++) {
@@ -48,11 +62,11 @@ async function boot() {
   }
   if (!py) throw new Error("无法加载 Python 运行环境（多半是网络不稳，请重试）：" + errs[0].slice(0, 200));
   say("加载筛选程序");
-  const files = await (await fetch("py/files.json", { cache: "no-cache" })).json();
+  const files = JSON.parse(await getText("py/files.json"));
   for (const f of files) {
     const path = "/home/pyodide/" + f;
     py.FS.mkdirTree(path.slice(0, path.lastIndexOf("/")));
-    py.FS.writeFile(path, await (await fetch("py/" + f, { cache: "no-cache" })).text());
+    py.FS.writeFile(path, await getText("py/" + f));
   }
   py.runPython("import sys; sys.path.insert(0, '/home/pyodide')");
   X = py.pyimport("xg_web");
