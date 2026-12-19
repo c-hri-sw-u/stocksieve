@@ -164,6 +164,69 @@
   let abort = null;
   const now = () => new Date().toISOString().slice(0, 19).replace("T", " ");
 
+  // ---------------------------------------------------------------- 下载线路
+  // 数据文件优先从 jsDelivr 下载（国内有能用的节点，比 GitHub 快得多），每个文件都按 sha256 校验，
+  // jsDelivr 的几个入口都不通时退回 GitHub Pages 上同一份文件。数据放在仓库的数据分支上，
+  // manifest.cdn 里记着每包的提交号（见 scripts/push_cdn.py）。
+  const JSD_HOSTS = ["cdn.jsdelivr.net", "fastly.jsdelivr.net", "gcore.jsdelivr.net", "testingcf.jsdelivr.net", "quantil.jsdelivr.net"];
+  const PROBE_TIMEOUT = 6000;   // 测速：这么久没响应的入口这次不用
+  const STALL_TIMEOUT = 20000;  // 下载中这么久没收到新数据，换下一个地址
+  const PAGES = { label: "GitHub", url: (f) => "data/" + f.name + "?v=" + f.sha256.slice(0, 12) };
+  // 文件不在任何包里（manifest 和数据分支对不上）时，这个入口直接跳过
+  const jsd = (m, host) => ({ label: host === "cdn.jsdelivr.net" ? "jsDelivr" : `jsDelivr（${host.split(".")[0]}）`,
+                              url: (f) => { if (!m.cdn.packs[f.pack]) throw new Error("没有放进 jsDelivr"); return `https://${host}/gh/${m.cdn.repo}@${m.cdn.packs[f.pack]}/${f.name}`; } });
+  async function pickSources(m, signal) {
+    if (!m.cdn?.packs || !m.cdn.repo) return [PAGES];
+    // 同时向每个入口要一个很小的文件，按响应快慢排序；GitHub Pages 永远在最后兜底
+    const sha = m.cdn.packs[Object.keys(m.cdn.packs).find((k) => k.endsWith("hot")) || Object.keys(m.cdn.packs)[0]];
+    const probe = async (host) => {
+      const ctl = new AbortController(), t0 = performance.now();
+      const stop = () => ctl.abort(); signal.addEventListener("abort", stop);
+      const timer = setTimeout(stop, PROBE_TIMEOUT);
+      try {
+        const r = await realFetch(`https://${host}/gh/${m.cdn.repo}@${sha}/${m.cdn.probe || "probe.txt"}`, { signal: ctl.signal, cache: "no-store" });
+        if (!r.ok) return null;
+        await r.arrayBuffer();
+        return { host, ms: performance.now() - t0 };
+      } catch (e) { return null; } finally { clearTimeout(timer); signal.removeEventListener("abort", stop); }
+    };
+    const ok = (await Promise.all(JSD_HOSTS.map(probe))).filter(Boolean).sort((a, b) => a.ms - b.ms);
+    if (signal.aborted) throw new Error("已取消");
+    return [...ok.map((x) => jsd(m, x.host)), PAGES];
+  }
+  const sha256 = async (buf) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", buf)), (b) => b.toString(16).padStart(2, "0")).join("");
+  // 按 sources 的顺序下载一个文件，出错、卡住或校验不对就换下一个；成功的地址挪到最前面，后面的文件先用它
+  async function download(f, sources, signal, progress) {
+    let lastErr = null;
+    for (const s of [...sources]) {
+      const ctl = new AbortController(), stop = () => ctl.abort();
+      signal.addEventListener("abort", stop);
+      let timer = null, got = 0;
+      const arm = () => { clearTimeout(timer); timer = setTimeout(stop, STALL_TIMEOUT); };
+      try {
+        arm();
+        const r = await realFetch(s.url(f), { signal: ctl.signal });
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        const reader = r.body.getReader(), chunks = [];
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          arm(); chunks.push(value); got += value.length; progress(value.length);
+        }
+        const buf = await new Blob(chunks).arrayBuffer();
+        if ((await sha256(buf)) !== f.sha256) throw new Error("校验不一致");
+        sources.splice(sources.indexOf(s), 1); sources.unshift(s);
+        sync.download_from = s.label;
+        return buf;
+      } catch (e) {
+        progress(-got);
+        if (signal.aborted) throw e;
+        lastErr = ctl.signal.aborted ? new Error("长时间没有数据") : e;
+      } finally { clearTimeout(timer); signal.removeEventListener("abort", stop); }
+    }
+    throw new Error(`下载 ${f.name} 失败：${lastErr && lastErr.message || lastErr}，请检查网络后重试`);
+  }
+
   async function startSync(mode, from) {
     if (sync.state === "running") throw Object.assign(new Error("已经有下载在进行中"), { status: 409 });
     if (mode === "extend") {
@@ -174,7 +237,7 @@
                           mode_label: mode === "clear" ? "清除本地数据" : mode === "extend" ? "补全更早的数据" : "下载到本机",
                           done: 0, total: 0, failed: [], message: "", started_at: now(), updated_at: now(), finished_at: null,
                           extend_from: mode === "extend" ? from : null, extended_to: null,
-                          list_source: "", daily_source: "" });
+                          list_source: "", daily_source: "", download_from: "" });
     abort = new AbortController();
     runSync(mode, abort.signal).catch((e) => {
       Object.assign(sync, { state: abort.signal.aborted ? "cancelled" : "error", message: abort.signal.aborted ? "已取消，已下载的文件保留" : e.message, finished_at: now() });
@@ -198,21 +261,15 @@
     const total = need.reduce((a, f) => a + f.size, 0);
     Object.assign(sync, { phase: "daily", phase_label: "下载数据（MB）", total: +(total / 1e6).toFixed(1), done: 0, updated_at: now() });
     let got = 0;
-    for (const f of need) {
-      const r = await realFetch("data/" + f.name + "?v=" + f.sha256.slice(0, 12), { signal });
-      if (!r.ok) throw new Error(`下载 ${f.name} 失败：HTTP ${r.status}`);
-      const reader = r.body.getReader(), chunks = [];
-      for (;;) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        chunks.push(value); got += value.length;
-        sync.done = +(got / 1e6).toFixed(1); sync.updated_at = now();
+    if (need.length) {
+      Object.assign(sync, { phase_label: "选择最快的下载线路" });
+      const sources = await pickSources(m, signal);
+      Object.assign(sync, { phase_label: "下载数据（MB）" });
+      for (const f of need) {
+        const buf = await download(f, sources, signal, (n) => { got += n; sync.done = +(got / 1e6).toFixed(1); sync.updated_at = now(); });
+        await XGStore.put(f.name, buf);
+        index.files[f.name] = f.sha256; saveIndex(index);
       }
-      const buf = await new Blob(chunks).arrayBuffer();
-      const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", buf)), (b) => b.toString(16).padStart(2, "0")).join("");
-      if (hash !== f.sha256) throw new Error(`${f.name} 校验失败，请重试`);
-      await XGStore.put(f.name, buf);
-      index.files[f.name] = f.sha256; saveIndex(index);
     }
     // 删掉远端已经没有的旧文件（比如上个月的月文件并进了年文件）
     const keep = new Set(m.files.map((f) => f.name));

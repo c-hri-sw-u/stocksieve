@@ -1525,6 +1525,7 @@ function renderData() {
     if (s.list_source) meta.push(`列表 ${s.list_source}`);
     if (s.phase === "industry" && s.industry_source) meta.push(`行业 ${s.industry_source}`);
     else if (s.daily_source) meta.push(`日线 ${s.daily_source}`);
+    if (s.download_from) meta.push(`下载自 ${s.download_from}`);
     if (s.failed?.length) meta.push(`失败 ${s.failed.length}`);
     $("#dsrc").textContent = meta.join(" · ");
     return;
