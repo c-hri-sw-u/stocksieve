@@ -86,7 +86,14 @@
       worker.postMessage({ id, cmd, args });
     });
   }
+  // 数据存在电脑上的文件夹、浏览器重新打开后还没授权：先不载入（否则会被当成「文件不见了」），等用户点「允许」
+  let storeInfo = { mode: "browser" };
+  async function refreshStore() { try { storeInfo = await XGStore.info(); } catch (e) {} return storeInfo; }
+  const needPermission = () => storeInfo.mode === "folder" && storeInfo.permission !== "granted";
+  const storeReady = refreshStore();
   async function ensureData() {
+    await storeReady;
+    if (needPermission()) { await refreshStore(); if (needPermission()) return { ok: false, needPermission: true }; }
     if (!worker) startWorker();
     if (!dataLoaded) {
       dataLoaded = complete() ? withStage("载入行情数据", "", () => loadBase(index.manifest)) : Promise.resolve({ ok: false });
@@ -256,8 +263,16 @@
     const m = await (await realFetch("data/manifest.json", { cache: "no-cache", signal })).json();
     index.remote = { last_date: m.last_date, generated_at: m.generated_at, total_size: m.total_size };
     // 先下现有数据，再从新到旧下历史（中途取消时，已下的历史也能接上用）
-    const need = wanted(m).filter((f) => !has(f));
-    const baseChanged = need.some((f) => f.kind !== "history");
+    // 本机已经有内容一样的文件（比如浏览器的记录被清了、重新选回原来存数据的文件夹）：校验一致就直接用，不重新下载
+    Object.assign(sync, { phase_label: "检查本机已有的文件" });
+    const need = [], adopted = [];
+    for (const f of wanted(m).filter((f) => !has(f))) {
+      const old = mode === "full" ? null : await XGStore.get(f.name);
+      if (old && old.byteLength === f.size && (await sha256(old)) === f.sha256) { index.files[f.name] = f.sha256; adopted.push(f); }
+      else need.push(f);
+    }
+    if (adopted.length) saveIndex(index);
+    const baseChanged = [...need, ...adopted].some((f) => f.kind !== "history");
     const total = need.reduce((a, f) => a + f.size, 0);
     Object.assign(sync, { phase: "daily", phase_label: "下载数据（MB）", total: +(total / 1e6).toFixed(1), done: 0, updated_at: now() });
     let got = 0;
@@ -282,11 +297,15 @@
     const hist = usableHist(m);
     Object.assign(sync, { state: "done", finished_at: now(), done_at: Date.now(), updated_to: m.last_date,
       extended_to: mode === "extend" && hist.length ? hist[hist.length - 1].from : null,
-      message: need.length ? `已更新到 ${m.last_date} · 下载 ${(total / 1e6).toFixed(1)} MB` : `已是最新（${m.last_date}）` });
+      message: need.length ? `已更新到 ${m.last_date} · 下载 ${(total / 1e6).toFixed(1)} MB` : adopted.length ? `已用上本机已有的数据（${m.last_date}），不用重新下载` : `已是最新（${m.last_date}）` });
     Object.assign(check, { state: "latest", last_date: m.last_date, mb: 0, total_mb: +(m.total_size / 1e6).toFixed(1), message: "" });
   }
 
   function dataStatus() {
+    const st = { ...storeInfo, folderSupported: XGStore.folderSupported };
+    return { ...dataStatus0(), store: st };
+  }
+  function dataStatus0() {
     const m = index.manifest;
     if (!complete()) {
       const end = new Date(), start = new Date(end.getTime() - 3 * 365 * 86400000);
@@ -316,7 +335,7 @@
       if (!ex) throw Object.assign(new Error("示例不存在"), { status: 404 });
       code = ex.code; understanding = ex.understanding; source = "example";
     }
-    await ensureData();
+    if ((await ensureData())?.needPermission) throw new Error(`数据存在电脑上的文件夹「${storeInfo.name}」里，浏览器需要你再允许一次：点右上角「数据」，再点「允许访问」`);
     const r = await runCode(req.market, req.start, req.end, code);
     return { ...r, code, understanding, assumptions: [], attempts: 1, seconds: +((performance.now() - t0) / 1000).toFixed(1), source };
   }
@@ -536,5 +555,39 @@
     preload() { ensureData(); },  // 空闲时先把 Python 环境和数据载入，第一次筛选更快
     async persist() { try { return await navigator.storage.persist(); } catch (e) { return false; } },
     storeKind: () => XGStore.kind(),
+    folderSupported: XGStore.folderSupported,
+    // 存放位置（这几个都要在用户点击里调用，浏览器才会弹出选择文件夹 / 授权的提示）
+    move: { state: "idle" },
+    async chooseFolder() {
+      if (sync.state === "running") throw new Error("正在下载，等下载完再换存放位置");
+      const { dir, label } = await XGStore.pickFolder();  // 用户取消时抛 AbortError
+      return moveTo(dir, label);
+    },
+    async useBrowser() {
+      if (sync.state === "running") throw new Error("正在下载，等下载完再换存放位置");
+      return moveTo(null);
+    },
+    async grantFolder() {
+      const p = await XGStore.requestPermission();
+      await refreshStore();
+      if (p === "granted") { dataLoaded = null; ensureData(); }
+      return p;
+    },
+    refreshStore,
   };
+  async function moveTo(dir, label) {
+    const mv = window.XG_STATIC.move;
+    Object.assign(mv, { state: "running", done: 0, total: 0, error: "" });
+    try {
+      await XGStore.switchTo(dir, (n, t) => Object.assign(mv, { done: n, total: t }), label);
+      await refreshStore();
+      dataLoaded = null; histLoaded = new Set();
+      if (worker) { worker.terminate(); worker = null; }  // 换了存放位置：下次用到时从新位置重新载入
+      Object.assign(mv, { state: "done" });
+      runCheck();
+    } catch (e) {
+      Object.assign(mv, { state: "error", error: e.message || String(e) });
+      throw e;
+    }
+  }
 })();
