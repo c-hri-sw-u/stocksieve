@@ -86,7 +86,14 @@
       worker.postMessage({ id, cmd, args });
     });
   }
+  // 数据存在电脑上的文件夹、浏览器重新打开后还没授权：先不载入（否则会被当成「文件不见了」），等用户点「允许」
+  let storeInfo = { mode: "browser" };
+  async function refreshStore() { try { storeInfo = await XGStore.info(); } catch (e) {} return storeInfo; }
+  const needPermission = () => storeInfo.mode === "folder" && storeInfo.permission !== "granted";
+  const storeReady = refreshStore();
   async function ensureData() {
+    await storeReady;
+    if (needPermission()) { await refreshStore(); if (needPermission()) return { ok: false, needPermission: true }; }
     if (!worker) startWorker();
     if (!dataLoaded) {
       dataLoaded = complete() ? withStage("载入行情数据", "", () => loadBase(index.manifest)) : Promise.resolve({ ok: false });
@@ -164,6 +171,69 @@
   let abort = null;
   const now = () => new Date().toISOString().slice(0, 19).replace("T", " ");
 
+  // ---------------------------------------------------------------- 下载线路
+  // 数据文件优先从 jsDelivr 下载（国内有能用的节点，比 GitHub 快得多），每个文件都按 sha256 校验，
+  // jsDelivr 的几个入口都不通时退回 GitHub Pages 上同一份文件。数据放在仓库的数据分支上，
+  // manifest.cdn 里记着每包的提交号（见 scripts/push_cdn.py）。
+  const JSD_HOSTS = ["cdn.jsdelivr.net", "fastly.jsdelivr.net", "gcore.jsdelivr.net", "testingcf.jsdelivr.net", "quantil.jsdelivr.net"];
+  const PROBE_TIMEOUT = 6000;   // 测速：这么久没响应的入口这次不用
+  const STALL_TIMEOUT = 20000;  // 下载中这么久没收到新数据，换下一个地址
+  const PAGES = { label: "GitHub", url: (f) => "data/" + f.name + "?v=" + f.sha256.slice(0, 12) };
+  // 文件不在任何包里（manifest 和数据分支对不上）时，这个入口直接跳过
+  const jsd = (m, host) => ({ label: host === "cdn.jsdelivr.net" ? "jsDelivr" : `jsDelivr（${host.split(".")[0]}）`,
+                              url: (f) => { if (!m.cdn.packs[f.pack]) throw new Error("没有放进 jsDelivr"); return `https://${host}/gh/${m.cdn.repo}@${m.cdn.packs[f.pack]}/${f.name}`; } });
+  async function pickSources(m, signal) {
+    if (!m.cdn?.packs || !m.cdn.repo) return [PAGES];
+    // 同时向每个入口要一个很小的文件，按响应快慢排序；GitHub Pages 永远在最后兜底
+    const sha = m.cdn.packs[Object.keys(m.cdn.packs).find((k) => k.endsWith("hot")) || Object.keys(m.cdn.packs)[0]];
+    const probe = async (host) => {
+      const ctl = new AbortController(), t0 = performance.now();
+      const stop = () => ctl.abort(); signal.addEventListener("abort", stop);
+      const timer = setTimeout(stop, PROBE_TIMEOUT);
+      try {
+        const r = await realFetch(`https://${host}/gh/${m.cdn.repo}@${sha}/${m.cdn.probe || "probe.txt"}`, { signal: ctl.signal, cache: "no-store" });
+        if (!r.ok) return null;
+        await r.arrayBuffer();
+        return { host, ms: performance.now() - t0 };
+      } catch (e) { return null; } finally { clearTimeout(timer); signal.removeEventListener("abort", stop); }
+    };
+    const ok = (await Promise.all(JSD_HOSTS.map(probe))).filter(Boolean).sort((a, b) => a.ms - b.ms);
+    if (signal.aborted) throw new Error("已取消");
+    return [...ok.map((x) => jsd(m, x.host)), PAGES];
+  }
+  const sha256 = async (buf) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", buf)), (b) => b.toString(16).padStart(2, "0")).join("");
+  // 按 sources 的顺序下载一个文件，出错、卡住或校验不对就换下一个；成功的地址挪到最前面，后面的文件先用它
+  async function download(f, sources, signal, progress) {
+    let lastErr = null;
+    for (const s of [...sources]) {
+      const ctl = new AbortController(), stop = () => ctl.abort();
+      signal.addEventListener("abort", stop);
+      let timer = null, got = 0;
+      const arm = () => { clearTimeout(timer); timer = setTimeout(stop, STALL_TIMEOUT); };
+      try {
+        arm();
+        const r = await realFetch(s.url(f), { signal: ctl.signal });
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        const reader = r.body.getReader(), chunks = [];
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          arm(); chunks.push(value); got += value.length; progress(value.length);
+        }
+        const buf = await new Blob(chunks).arrayBuffer();
+        if ((await sha256(buf)) !== f.sha256) throw new Error("校验不一致");
+        sources.splice(sources.indexOf(s), 1); sources.unshift(s);
+        sync.download_from = s.label;
+        return buf;
+      } catch (e) {
+        progress(-got);
+        if (signal.aborted) throw e;
+        lastErr = ctl.signal.aborted ? new Error("长时间没有数据") : e;
+      } finally { clearTimeout(timer); signal.removeEventListener("abort", stop); }
+    }
+    throw new Error(`下载 ${f.name} 失败：${lastErr && lastErr.message || lastErr}，请检查网络后重试`);
+  }
+
   async function startSync(mode, from) {
     if (sync.state === "running") throw Object.assign(new Error("已经有下载在进行中"), { status: 409 });
     if (mode === "extend") {
@@ -174,7 +244,7 @@
                           mode_label: mode === "clear" ? "清除本地数据" : mode === "extend" ? "补全更早的数据" : "下载到本机",
                           done: 0, total: 0, failed: [], message: "", started_at: now(), updated_at: now(), finished_at: null,
                           extend_from: mode === "extend" ? from : null, extended_to: null,
-                          list_source: "", daily_source: "" });
+                          list_source: "", daily_source: "", download_from: "" });
     abort = new AbortController();
     runSync(mode, abort.signal).catch((e) => {
       Object.assign(sync, { state: abort.signal.aborted ? "cancelled" : "error", message: abort.signal.aborted ? "已取消，已下载的文件保留" : e.message, finished_at: now() });
@@ -195,26 +265,28 @@
     const m = await mr.json();
     index.remote = { last_date: m.last_date, generated_at: m.generated_at, total_size: m.total_size };
     // 先下现有数据，再从新到旧下历史（中途取消时，已下的历史也能接上用）
-    const need = wanted(m).filter((f) => !has(f));
-    const baseChanged = need.some((f) => f.kind !== "history");
+    // 本机已经有内容一样的文件（比如浏览器的记录被清了、重新选回原来存数据的文件夹）：校验一致就直接用，不重新下载
+    Object.assign(sync, { phase_label: "检查本机已有的文件" });
+    const need = [], adopted = [];
+    for (const f of wanted(m).filter((f) => !has(f))) {
+      const old = mode === "full" ? null : await XGStore.get(f.name);
+      if (old && old.byteLength === f.size && (await sha256(old)) === f.sha256) { index.files[f.name] = f.sha256; adopted.push(f); }
+      else need.push(f);
+    }
+    if (adopted.length) saveIndex(index);
+    const baseChanged = [...need, ...adopted].some((f) => f.kind !== "history");
     const total = need.reduce((a, f) => a + f.size, 0);
     Object.assign(sync, { phase: "daily", phase_label: "下载数据（MB）", total: +(total / 1e6).toFixed(1), done: 0, updated_at: now() });
     let got = 0;
-    for (const f of need) {
-      const r = await realFetch("data/" + f.name + "?v=" + f.sha256.slice(0, 12), { signal });
-      if (!r.ok) throw new Error(`下载 ${f.name} 失败：HTTP ${r.status}`);
-      const reader = r.body.getReader(), chunks = [];
-      for (;;) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        chunks.push(value); got += value.length;
-        sync.done = +(got / 1e6).toFixed(1); sync.updated_at = now();
+    if (need.length) {
+      Object.assign(sync, { phase_label: "选择最快的下载线路" });
+      const sources = await pickSources(m, signal);
+      Object.assign(sync, { phase_label: "下载数据（MB）" });
+      for (const f of need) {
+        const buf = await download(f, sources, signal, (n) => { got += n; sync.done = +(got / 1e6).toFixed(1); sync.updated_at = now(); });
+        await XGStore.put(f.name, buf);
+        index.files[f.name] = f.sha256; saveIndex(index);
       }
-      const buf = await new Blob(chunks).arrayBuffer();
-      const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", buf)), (b) => b.toString(16).padStart(2, "0")).join("");
-      if (hash !== f.sha256) throw new Error(`${f.name} 校验失败，请重试`);
-      await XGStore.put(f.name, buf);
-      index.files[f.name] = f.sha256; saveIndex(index);
     }
     // 删掉远端已经没有的旧文件（比如上个月的月文件并进了年文件）
     const keep = new Set(m.files.map((f) => f.name));
@@ -227,11 +299,15 @@
     const hist = usableHist(m);
     Object.assign(sync, { state: "done", finished_at: now(), done_at: Date.now(), updated_to: m.last_date,
       extended_to: mode === "extend" && hist.length ? hist[hist.length - 1].from : null,
-      message: need.length ? `已更新到 ${m.last_date} · 下载 ${(total / 1e6).toFixed(1)} MB` : `已是最新（${m.last_date}）` });
+      message: need.length ? `已更新到 ${m.last_date} · 下载 ${(total / 1e6).toFixed(1)} MB` : adopted.length ? `已用上本机已有的数据（${m.last_date}），不用重新下载` : `已是最新（${m.last_date}）` });
     Object.assign(check, { state: "latest", last_date: m.last_date, mb: 0, total_mb: +(m.total_size / 1e6).toFixed(1), message: "" });
   }
 
   function dataStatus() {
+    const st = { ...storeInfo, folderSupported: XGStore.folderSupported };
+    return { ...dataStatus0(), store: st };
+  }
+  function dataStatus0() {
     const m = index.manifest;
     if (!complete()) {
       const end = new Date(), start = new Date(end.getTime() - 3 * 365 * 86400000);
@@ -266,7 +342,7 @@
       if (!ex) throw Object.assign(new Error("示例不存在"), { status: 404 });
       code = ex.code; understanding = ex.understanding; source = "example";
     }
-    await ensureData();
+    if ((await ensureData())?.needPermission) throw new Error(`数据存在电脑上的文件夹「${storeInfo.name}」里，浏览器需要你再允许一次：点右上角「数据」，再点「允许访问」`);
     const r = await runCode(req.market, req.start, req.end, code);
     return { ...r, code, understanding, assumptions: [], attempts: 1, seconds: +((performance.now() - t0) / 1000).toFixed(1), source };
   }
@@ -486,5 +562,39 @@
     preload() { ensureData(); },  // 空闲时先把 Python 环境和数据载入，第一次筛选更快
     async persist() { try { return await navigator.storage.persist(); } catch (e) { return false; } },
     storeKind: () => XGStore.kind(),
+    folderSupported: XGStore.folderSupported,
+    // 存放位置（这几个都要在用户点击里调用，浏览器才会弹出选择文件夹 / 授权的提示）
+    move: { state: "idle" },
+    async chooseFolder() {
+      if (sync.state === "running") throw new Error("正在下载，等下载完再换存放位置");
+      const { dir, label } = await XGStore.pickFolder();  // 用户取消时抛 AbortError
+      return moveTo(dir, label);
+    },
+    async useBrowser() {
+      if (sync.state === "running") throw new Error("正在下载，等下载完再换存放位置");
+      return moveTo(null);
+    },
+    async grantFolder() {
+      const p = await XGStore.requestPermission();
+      await refreshStore();
+      if (p === "granted") { dataLoaded = null; ensureData(); }
+      return p;
+    },
+    refreshStore,
   };
+  async function moveTo(dir, label) {
+    const mv = window.XG_STATIC.move;
+    Object.assign(mv, { state: "running", done: 0, total: 0, error: "" });
+    try {
+      await XGStore.switchTo(dir, (n, t) => Object.assign(mv, { done: n, total: t }), label);
+      await refreshStore();
+      dataLoaded = null; histLoaded = new Set();
+      if (worker) { worker.terminate(); worker = null; }  // 换了存放位置：下次用到时从新位置重新载入
+      Object.assign(mv, { state: "done" });
+      runCheck();
+    } catch (e) {
+      Object.assign(mv, { state: "error", error: e.message || String(e) });
+      throw e;
+    }
+  }
 })();

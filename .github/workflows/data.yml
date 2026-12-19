@@ -1,7 +1,8 @@
 # 每个交易日收盘后更新 A 股数据，并发布静态网站到 GitHub Pages。
 #
 # 数据状态（完整的 daily.parquet 等）存在固定的 Release「data-latest」里，不进 git：
-# 每次先下载上次的数据 → 增量更新（只补当天）或全量下载 → 上传回 Release → 导出网页数据 → 部署 Pages。
+# 每次先下载上次的数据 → 增量更新（只补当天）或全量下载 → 上传回 Release → 导出网页数据
+# → 网页数据推到 data-cdn-* 分支（浏览器优先从 jsDelivr 下载，见 scripts/push_cdn.py）→ 部署 Pages。
 # 全量下载时分 6 组并行（在美国的服务器上东方财富日线又快又稳，所以优先用东财）。
 name: data
 
@@ -186,9 +187,14 @@ jobs:
           key: pyodide-${{ hashFiles('scripts/fetch_pyodide.py') }}
       - name: 生成静态网站
         run: |
+          pip install "pyarrow==22.0.0"   # 和网页里 Pyodide 的 pyarrow 同一版本：写出的文件更小，也保证网页能读；版本不变文件就不变
           python scripts/build_web.py --no-data
           python scripts/export_site_data.py --out site/data --history data/history
           du -sh site site/data
+      - name: 数据推到数据分支，供 jsDelivr 下载（国内快）
+        if: github.ref == 'refs/heads/main'   # 只有正式发布的网站才用这些分支
+        continue-on-error: true               # 推送失败时网页照常从 GitHub Pages 下载
+        run: python scripts/push_cdn.py --data site/data --repo "$GITHUB_REPOSITORY"
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }
 

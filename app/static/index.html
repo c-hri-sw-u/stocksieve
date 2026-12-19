@@ -258,6 +258,11 @@
   @keyframes spin { to { transform: rotate(360deg); } }
   .dfoot { margin-top: 28px; padding-top: 12px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; color: var(--muted); }
   .sdot.new { background: var(--warn); opacity: 1; }
+  .secondary { width: 100%; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: none; color: var(--text); font-weight: 600; margin-top: 8px; }
+  .secondary:hover { background: var(--hover); }
+  .dfoot { flex-wrap: wrap; row-gap: 6px; }
+  .dfoot .dwhere { flex-basis: 100%; }
+  .dfoot .tlink + .tlink { margin-left: 12px; }
 
   /* 时间范围：往前补全更早的历史。右端固定在最新交易日，左边的圆点只能往前拖 */
   .rhead { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
@@ -616,8 +621,17 @@ async function init() {
   pollData();
   if (STATIC) {
     // 第一次打开：自动开始下载并打开数据面板；之后每次打开：后台检查并只下载变化的文件
-    if (meta.status.demo && !XG_STATIC.index().remote) { XG_STATIC.persist(); openDrawer("drawer"); startSync("update"); }  // 第一次打开：自动下载
-    else { checkUpdate(); if (!meta.status.demo) setTimeout(() => XG_STATIC.preload(), 800); }
+    // 支持存到文件夹的浏览器（Chrome / Edge）：第一次先让用户选存在哪，不自动下载
+    const st = await XG_STATIC.refreshStore();
+    if (meta.status.demo && !XG_STATIC.index().remote) {
+      openDrawer("drawer");
+      if (XG_STATIC.folderSupported && st.mode !== "folder") checkUpdate();
+      else { XG_STATIC.persist(); startSync("update"); }
+    } else {
+      checkUpdate();
+      if (st.mode === "folder" && st.permission !== "granted") openDrawer("drawer");  // 先点「允许访问」才能用数据
+      else if (!meta.status.demo) setTimeout(() => XG_STATIC.preload(), 800);
+    }
   }
 }
 
@@ -1593,6 +1607,7 @@ function renderData() {
     if (s.list_source) meta.push(`列表 ${s.list_source}`);
     if (s.phase === "industry" && s.industry_source) meta.push(`行业 ${s.industry_source}`);
     else if (s.daily_source) meta.push(`日线 ${s.daily_source}`);
+    if (s.download_from) meta.push(`下载自 ${s.download_from}`);
     if (s.failed?.length) meta.push(`失败 ${s.failed.length}`);
     $("#dsrc").textContent = meta.join(" · ");
     return;
@@ -1618,7 +1633,14 @@ function renderData() {
     $("#dcheck")?.addEventListener("click", checkUpdate);
     $("#dfull")?.addEventListener("click", () => { if (confirm(`重新下载全部股票最近 ${ds.years} 年的日线？大约需要 1 小时。`)) startSync("full"); });
     $("#dyears")?.addEventListener("change", (e) => { ds.years = +e.target.value; });
-    $("#dclear")?.addEventListener("click", () => { if (confirm("清除这个浏览器里保存的行情数据？之后需要重新下载。")) startSync("clear"); });
+    $("#dclear")?.addEventListener("click", () => {
+      const inFolder = ds.data.store?.mode === "folder";
+      if (confirm(inFolder ? "清除文件夹里保存的行情数据？之后需要重新下载。" : "清除这个浏览器里保存的行情数据？之后需要重新下载。")) startSync("clear");
+    });
+    $("#dfolder")?.addEventListener("click", () => moveStore(() => XG_STATIC.chooseFolder()));
+    $("#dbrowser")?.addEventListener("click", () => { if (confirm("把数据搬回这个浏览器里？文件夹里的文件会留着，不需要可以自己删掉。")) moveStore(() => XG_STATIC.useBrowser()); });
+    $("#dgrant")?.addEventListener("click", async () => { await XG_STATIC.grantFolder(); pollData(); });
+    $("#dmoveok")?.addEventListener("click", () => { XG_STATIC.move.state = "idle"; renderData(); });
     $("#dretry")?.addEventListener("click", () => startSync("retry_failed"));
   }
 }
@@ -1734,8 +1756,18 @@ function bindRange() {
 function staticSyncHTML(d, s) {
   const c = ds.check || {}, md = (x) => (x || "").slice(5);
   const justDone = s.state === "done" && s.mode !== "extend" && Date.now() - (s.done_at || 0) < 2000;  // 补全更早的数据在时间轴下面提示
+  const st = d.store || {}, mv = XG_STATIC.move || {};
   let main, sub = "", btn = "", link = "";
-  if (s.state === "error") {
+  if (mv.state === "running") {
+    main = `<b><span class="spin" aria-hidden="true"></span>正在搬动数据…</b>`; sub = mv.total ? `${mv.done} / ${mv.total} 个文件` : "";
+  } else if (mv.state === "error") {
+    main = `<b class="bad">换存放位置失败</b>`; sub = esc(mv.error || "");
+    btn = `<button class="primary" id="dmoveok">知道了</button>`;
+  } else if (st.mode === "folder" && st.permission !== "granted") {
+    main = `<b class="new">需要允许访问数据文件夹</b>`;
+    sub = `数据在文件夹「${esc(st.name)}」里。浏览器重新打开网站时会再确认一次，在弹出的提示里选「每次访问都允许」，以后就不用再点`;
+    btn = `<button class="primary" id="dgrant">允许访问</button>`;
+  } else if (s.state === "error") {
     main = `<b class="bad">下载失败，可能是网络问题</b>`; sub = esc(s.message || "");
     btn = `<button class="primary" id="dupdate">重试</button>`;
   } else if (justDone) {
@@ -1745,8 +1777,14 @@ function staticSyncHTML(d, s) {
   } else if (c.state === "error") {
     main = `<b class="bad">检查失败，可能是网络问题</b>`; sub = esc(c.message || "");
     btn = `<button class="primary" id="dcheck">重试</button>`;
+  } else if ((d.demo || c.state === "none") && st.folderSupported && st.mode !== "folder") {
+    // 第一次下载：先选存在哪
+    const size = c.total_mb ? `（约 ${Math.round(c.total_mb)} MB）` : "";
+    main = `<b>还没有数据</b>`; sub = `选一个存放位置${size}，之后每次只下载变化的部分`;
+    btn = `<button class="primary" id="dupdate">存在浏览器里</button><button class="secondary" id="dfolder">存到电脑上的文件夹…</button>
+      <p class="note">存到文件夹：数据是你电脑上的普通文件，清理软件和「清除浏览数据」一般不会删掉它；浏览器的记录没了，重新选同一个文件夹就能接着用，不用重新下载。</p>`;
   } else if (d.demo || c.state === "none") {
-    main = `<b>还没有数据</b>`; sub = "行情数据会下载到这个浏览器里，之后每次只下载变化的部分";
+    main = `<b>还没有数据</b>`; sub = st.mode === "folder" ? `行情数据会下载到文件夹「${esc(st.name)}」里，之后每次只下载变化的部分` : "行情数据会下载到这个浏览器里，之后每次只下载变化的部分";
     btn = `<button class="primary" id="dupdate">下载数据${c.total_mb ? `（约 ${Math.round(c.total_mb)} MB）` : ""}</button>`;
   } else if (c.state === "available") {
     const size = c.bytes < 1e6 ? `${Math.max(1, Math.round(c.bytes / 1e3))} KB` : `${c.mb} MB`;
@@ -1757,7 +1795,11 @@ function staticSyncHTML(d, s) {
     link = `<button class="tlink" id="dcheck">重新检查</button>`;
   }
   let h = `<div class="dst" role="status">${main}${link}</div><p class="dsub">${sub}</p>${btn}`;
-  h += `<div class="dfoot"><span>数据存在这个浏览器里</span>${d.demo ? "" : `<button class="tlink" id="dclear">清除本地数据</button>`}</div>`;
+  const where = st.mode === "folder" ? `数据存在文件夹「${esc(st.name)}」` : "数据存在这个浏览器里";
+  const moves = !st.folderSupported || mv.state === "running" ? "" : st.mode === "folder"
+    ? `<button class="tlink" id="dfolder">换文件夹</button><button class="tlink" id="dbrowser">改存浏览器</button>`
+    : (d.demo && c.state !== "latest" ? "" : `<button class="tlink" id="dfolder">改存到文件夹</button>`);
+  h += `<div class="dfoot"><span class="dwhere">${where}</span><span>${moves}</span>${d.demo ? "" : `<button class="tlink" id="dclear">清除本地数据</button>`}</div>`;
   return h;
 }
 async function checkUpdate() {
@@ -1774,6 +1816,21 @@ async function startSync(mode) {
   const r = await fetch("/api/data/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   if (!r.ok) { const j = await r.json().catch(() => ({})); alert(j.detail || "启动失败"); }
   pollData();
+}
+
+// 换存放位置（浏览器 ⇄ 电脑上的文件夹）：搬文件时每 0.3 秒刷新一下进度；第一次选文件夹后接着下载
+async function moveStore(fn) {
+  const first = ds.data.demo;
+  const tick = setInterval(renderData, 300);
+  try {
+    await fn();
+    if (first) { await pollData(); startSync("update"); }
+  } catch (e) {
+    if (e.name === "AbortError") XG_STATIC.move.state = "idle";  // 用户在选文件夹的窗口里点了取消
+  } finally {
+    clearInterval(tick);
+    pollData();
+  }
 }
 
 async function cancelSync() {

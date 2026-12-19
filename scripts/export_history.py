@@ -1,7 +1,7 @@
 """把下载好的「更早的历史日线」（hist/ 下每只股票一个文件）按年打包，给网页的「时间范围」往前补全用。
 
 更早的历史只准备一次，之后不再变：
-- 文件名 hist-YYYY.parquet，格式和 export_site_data.py 导出的日线一样（float32、zstd）
+- 文件名 hist-YYYY.parquet，格式和 export_site_data.py 导出的日线一样（见 site_format.py；太大时拆成 hist-YYYY-1、-2…）
 - 最后一个文件比现有数据的第一天（base_from）多下载了几周，两段数据在这几天重叠。
   前复权价格会随以后的分红送转整体变化，浏览器用重叠那天的收盘价算出每只股票的比例，把历史价格换到和现有数据一致
 - history.json 记录每个文件的大小、sha256、日期范围
@@ -24,7 +24,8 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from app.data import DAILY_COLUMNS  # noqa: E402
-from export_site_data import F32, write  # noqa: E402
+from export_site_data import F32  # noqa: E402
+from site_format import write_daily  # noqa: E402
 
 
 def main() -> None:
@@ -53,9 +54,8 @@ def main() -> None:
 
     files = []
     for year, g in daily.groupby(daily["date"].dt.year):
-        info = write(g.sort_values(["code", "date"]), out / f"hist-{year}.parquet")
-        info.update(kind="history", year=int(year), **{"from": g["date"].min().strftime("%Y-%m-%d"), "to": g["date"].max().strftime("%Y-%m-%d")})
-        files.append(info)
+        for info in write_daily(g, out / f"hist-{year}.parquet"):
+            files.append({**info, "kind": "history", "year": int(year)})
 
     meta = {
         "version": 1,

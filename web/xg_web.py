@@ -34,7 +34,31 @@ def _j(x) -> str:
 def _read(path: str):
     import pyarrow.parquet as pq
 
-    return pq.read_table(path, columns=COLS)
+    t = pq.read_table(path)
+    return _decode(t).select(COLS)
+
+
+def _decode(t):
+    """新写法的数据文件（scripts/site_format.py）：价格等存成整数，按元数据 xg_scale 里的倍数换回 float32。
+    个别换不回来的值原样存在「列名__x」里，优先用它。旧文件（没有 xg_scale）原样返回。"""
+    import pyarrow as pa
+    import pyarrow.compute as pc
+
+    sc = json.loads((t.schema.metadata or {}).get(b"xg_scale", b"{}"))
+    if not sc:
+        return t
+    cols, names = [], []
+    for name in t.column_names:
+        if name.endswith("__x"):
+            continue
+        v = t.column(name)
+        if name in sc:
+            v = pc.divide(v.cast(pa.float32(), safe=False), pa.scalar(sc[name], pa.float32()))
+            if name + "__x" in t.column_names:
+                v = pc.coalesce(t.column(name + "__x"), v)
+        cols.append(v)
+        names.append(name)
+    return pa.table(cols, names=names)
 
 
 def _codes(tables) -> np.ndarray:

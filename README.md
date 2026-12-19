@@ -49,7 +49,8 @@ python3 -m venv .venv
 
 不需要服务器：数据由 GitHub Actions 每个交易日收盘后更新（`.github/workflows/data.yml`），网页从同一网站下载数据存在浏览器里，筛选在浏览器里用 Pyodide 跑同一份 Python 代码，AI 由浏览器直接调用（key 只存在浏览器里）。
 
-- 数据：完整数据存在 Release `data-latest`（不进 git）；导出给网页的数据按年 / 月拆分，全量约 80 MB，之后每天只下载变化的小文件。
+- 数据：完整数据存在 Release `data-latest`（不进 git）；导出给网页的数据按年 / 月拆分（每个文件不超过 18 MB），价格等存成定点整数再压缩（无损，`scripts/site_format.py`），最近 3 年约 62 MB，之后每天只下载变化的小文件。
+- 下载线路：网页数据同时推到只放数据的分支 `data-cdn-*`（`scripts/push_cdn.py`），浏览器先测哪个 jsDelivr 入口最快（cdn / fastly / gcore / testingcf / quantil），按提交号从 jsDelivr 下载，都不通时退回 GitHub Pages。每个文件都校验 sha256。
 - 需要在仓库 Settings → Pages 把 Source 设为「GitHub Actions」。手动全量更新：Actions → data → Run workflow，勾选 full。
 - 更早的历史（「数据 → 时间范围」往前补全用）：Actions → history → Run workflow（默认从 2015 年起）一次性下载、按年打包存到 Release `data-history`，跑完再运行一次 data。网页默认只下载最近 3 年，用户往前拖时才按年下载；历史价格用和现有数据重叠的几天按比例对齐到同一前复权基准。
 
