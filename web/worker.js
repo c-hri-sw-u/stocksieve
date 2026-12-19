@@ -11,25 +11,42 @@ const SOURCES = [
 
 let py = null, X = null;
 const say = (stage) => postMessage({ type: "progress", stage });
+const PACKAGES = ["numpy", "pandas", "pyarrow"];
+
+// py.loadPackage 某个包下载或加载失败时不会报错，只在控制台打一行「Failed to load pyarrow」就继续，
+// 之后读数据才报 ModuleNotFoundError: No module named 'pyarrow'。所以装完要逐个检查，缺了就再试一次，
+// 还缺就报错（换下一个地址，或者把真正的原因告诉页面）。
+async function loadPackages() {
+  let missing = PACKAGES, errors = [];
+  for (let i = 0; i < 2 && missing.length; i++) {
+    if (i) say(`重新加载 ${missing.join("、")}`);
+    errors = [];
+    await py.loadPackage(missing, { errorCallback: (m) => errors.push(String(m)) });
+    missing = PACKAGES.filter((p) => !py.loadedPackages[p]);
+  }
+  if (missing.length) {
+    const why = errors.filter((m) => !/^The following error/.test(m)).join(" ").slice(0, 200);
+    throw new Error(`${missing.join("、")} 加载失败${why ? "（" + why + "）" : ""}`);
+  }
+}
 
 async function boot() {
   const t0 = performance.now();
   say("加载 Python 运行环境");
-  let lastErr = null;
+  const errs = [];  // 每个地址失败的原因；都失败时报第一个（本站的）原因，CDN 连不上往往只是附带的
   for (const url of SOURCES) {
     try {
       importScripts(url + "pyodide.js");
       py = await loadPyodide({ indexURL: url });
       say("加载 pandas");
-      await py.loadPackage(["numpy", "pandas", "pyarrow"]);
-      lastErr = null;
+      await loadPackages();
       break;
     } catch (e) {
-      lastErr = e; py = null;
+      errs.push(String(e && e.message || e)); py = null;
       say("换一个地址加载 Python 运行环境");
     }
   }
-  if (lastErr || !py) throw new Error("无法下载 Python 运行环境（网络问题）：" + String(lastErr && lastErr.message || lastErr).slice(0, 160));
+  if (!py) throw new Error("无法加载 Python 运行环境（多半是网络不稳，请重试）：" + errs[0].slice(0, 200));
   say("加载筛选程序");
   const files = await (await fetch("py/files.json", { cache: "no-cache" })).json();
   for (const f of files) {
