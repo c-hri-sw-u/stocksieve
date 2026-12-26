@@ -45,7 +45,6 @@
   body.has-result .hero { display: none; }
   h1 { font-size: 32px; font-weight: 700; margin: 0 0 10px; text-align: center; letter-spacing: -.01em; }
   .lead { text-align: center; color: var(--muted); margin: 0 0 24px; font-size: 16px; }
-  .kbd { text-align: center; color: var(--muted); font-size: 13px; margin: 10px 0 0; }
 
   .box { border: 1px solid var(--box); border-radius: 16px; padding: 14px 14px 10px 18px; background: var(--bg); }
   .box:focus-within { border-color: var(--muted); }
@@ -72,25 +71,28 @@
   .go:disabled { opacity: .35; cursor: default; }
   @media (max-width: 520px) { .go { width: 100%; justify-content: center; margin-left: 0; } }
 
-  .examples { margin-top: 28px; text-align: center; }
-  .exl { display: block; font-size: 14px; color: var(--muted); margin-bottom: 10px; }
-  .chipsrow { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-  .chipsrow button { border: 1px solid var(--box); background: none; border-radius: 999px; padding: 7px 16px; font-size: 15px; color: var(--text); }
-  .chipsrow button:hover { background: var(--hover); border-color: var(--muted); }
-  .mine { margin-top: 22px; text-align: center; font-size: 14px; color: var(--muted); display: flex; justify-content: center; align-items: center; gap: 6px; flex-wrap: wrap; }
+  /* 首页输入框下面：收藏和示例两列安静的列表，和输入框同宽对齐 */
+  .quick { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px 32px; margin-top: 36px; }
+  .quick.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .quick:not(.two) { width: 100%; max-width: 340px; margin-left: auto; margin-right: auto; }
+  @media (max-width: 600px) { .quick.two { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
+  .qcol[hidden] { display: none; }
+  .qh { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 0 6px; padding: 0 12px; font-size: 13px; font-weight: 500; color: var(--muted); }
+  .qh .qall { background: none; border: none; padding: 0; font-size: 13px; color: var(--muted); }
+  .qh .qall:hover { color: var(--text); }
+  .qlist { list-style: none; margin: 0; padding: 0; }
+  .qlist button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: none; border: none; border-radius: 10px; padding: 9px 12px; font-size: 15px; color: var(--text); }
+  .qlist button:hover, .qlist button:focus-visible { background: var(--hover); }
+  .qlist .qt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .qlist .qa { flex: none; color: var(--muted); opacity: 0; font-size: 13px; transition: opacity .15s; }
+  .qlist button:hover .qa, .qlist button:focus-visible .qa { opacity: 1; }
+  @media (hover: none) { .qlist .qa { opacity: .6; } }
+  .mine { margin-top: 28px; text-align: center; font-size: 14px; color: var(--muted); display: flex; justify-content: center; align-items: center; gap: 6px; flex-wrap: wrap; }
   .mlink { background: none; border: none; color: var(--muted); padding: 6px 8px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
   .mlink:hover, .mlink[aria-expanded="true"] { color: var(--text); background: var(--hover); }
   .favtop { color: var(--text); font-weight: 600; }
   .favtop svg { color: var(--warn); fill: var(--warn); }
   .favtop .n { margin-left: -2px; }
-  .saved { margin-top: 28px; text-align: center; }
-  .saved[hidden] { display: none; }
-  .saved .sh { font-size: 15px; font-weight: 600; margin-bottom: 4px; display: inline-flex; align-items: center; gap: 6px; }
-  .saved .sh svg { color: var(--warn); fill: var(--warn); }
-  .saved .ss { display: block; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
-  .saved .chipsrow button { border-color: var(--text); font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
-  .saved .chipsrow button svg { color: var(--warn); fill: var(--warn); flex: none; }
-  .saved .chipsrow .all { border-color: var(--box); font-weight: 400; color: var(--muted); }
   .mlink .n, .favtop .n { font-variant-numeric: tabular-nums; font-size: 12px; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--line); color: var(--text); }
   .mlink .n:empty, .favtop .n:empty { display: none; }
   @media (max-width: 520px) { .refine button { flex: 1 1 100%; } }
@@ -530,9 +532,6 @@
   .go { box-shadow: 0 1px 2px rgba(0,0,0,.12); }
   .go:hover { opacity: 1; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,.16); }
   .go { transition: transform .15s var(--ease), box-shadow .2s var(--ease), opacity .15s; }
-  .chipsrow button { border-color: var(--line); background: var(--bg); box-shadow: 0 1px 2px rgba(0,0,0,.03); }
-  .chipsrow button:hover { border-color: var(--box); background: var(--hover); }
-  .saved .chipsrow button { border-color: var(--box); }
   .rtitle { font-size: 28px; letter-spacing: -.015em; }
   .btn2 { border-color: var(--line); border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.03); }
   .btn2:hover, .btn2[aria-expanded="true"] { border-color: var(--box); }
@@ -590,7 +589,7 @@
         <option value="custom">自己选日期</option>
       </select></span></label>
       <span class="dates" id="dates"><input type="date" id="start" aria-label="开始日期">到<input type="date" id="end" aria-label="结束日期"></span>
-      <button class="go" id="run" title="回车也可以开始">生成规则并筛选<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      <button class="go" id="run" title="按回车也可以开始（Shift + 回车换行）">生成规则并筛选<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     </div>
   <div class="pop" id="pastepop" role="dialog" aria-label="粘贴规则代码">
       <div class="pastebox">
@@ -600,9 +599,10 @@
       </div>
     </div>
   </div>
-  <p class="kbd">按回车开始 · Shift + 回车换行</p>
-  <div class="saved" id="savedBox" hidden></div>
-  <div class="examples" id="examples"><span class="exl">不知道怎么写？点一个试试：</span><span class="chipsrow" id="exchips"></span></div>
+  <div class="quick" id="quick">
+    <section class="qcol" id="savedBox" hidden></section>
+    <section class="qcol"><h3 class="qh">不知道怎么写？试试这些</h3><ul class="qlist" id="exchips"></ul></section>
+  </div>
   <div class="mine"><button class="mlink" id="codeBtn" aria-haspopup="dialog" aria-controls="pastepop" aria-expanded="false">已有规则代码？粘贴运行</button></div>
 </div>
 
@@ -759,10 +759,11 @@ async function init() {
   applyRange();
   const ex = $("#exchips");
   meta.examples.forEach((e) => {
-    const b = document.createElement("button");
-    b.textContent = e.title; b.title = e.query;
+    const li = document.createElement("li"), b = document.createElement("button");
+    b.innerHTML = `<span class="qt"></span><span class="qa">试一下 →</span>`;
+    b.querySelector(".qt").textContent = e.title; b.title = e.query;
     b.onclick = () => runExample(e);
-    ex.append(b);
+    li.append(b); ex.append(li);
   });
   refreshSavedCount();
   drawAIDot();
@@ -1158,9 +1159,11 @@ function refreshSavedCount() {
   // 首页：有收藏就直接摆出来，一点就出结果
   const box = $("#savedBox"); if (!box) return;
   box.hidden = !n;
+  $("#quick").classList.toggle("two", !!n);
   if (!n) { box.innerHTML = ""; return; }
-  const list = loadSaved().slice(0, 6);
-  box.innerHTML = `<span class="sh">${IC_STAR_FILL}我的收藏</span><span class="ss">点一下直接出结果，不用再等 AI</span><span class="chipsrow">${list.map((x, k) => `<button data-k="${k}" title="${esc(x.query)}">${IC_STAR_FILL}${esc(x.name)}</button>`).join("")}${n > list.length || n > 0 ? `<button class="all" id="savedAll">${n > list.length ? `全部 ${n} 条` : "管理收藏"}</button>` : ""}</span>`;
+  const list = loadSaved().slice(0, 3);
+  box.innerHTML = `<h3 class="qh"><span>我的收藏 · 点一下直接出结果</span><button class="qall" id="savedAll">${n > list.length ? `全部 ${n} 条` : "管理"}</button></h3>
+    <ul class="qlist">${list.map((x, k) => `<li><button data-k="${k}" title="${esc(x.query)}"><span class="qt">${esc(x.name)}${x.query.length > x.name.length && x.query.startsWith(x.name) ? "…" : ""}</span><span class="qa">打开 →</span></button></li>`).join("")}</ul>`;
   box.querySelectorAll("button[data-k]").forEach((b) => b.onclick = () => runSaved(list[+b.dataset.k]));
   $("#savedAll").onclick = (e) => { e.stopPropagation(); openLib("saved"); };
 }
