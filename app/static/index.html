@@ -197,14 +197,22 @@
   .sb { background: none; border: none; padding: 4px 0; margin: 0; font-size: 14px; color: inherit; font-weight: inherit; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
   th.num .sb { flex-direction: row-reverse; }
   th.num .thx { justify-content: flex-end; }
-  .sb i { font-style: normal; font-size: 11px; opacity: .35; width: 9px; text-align: center; }
+  .sb i { font-style: normal; font-size: 12px; opacity: .35; min-width: 9px; text-align: center; white-space: nowrap; }
   .sb:hover { color: var(--text); }
   .sb:hover i { opacity: .8; }
   th[aria-sort="ascending"], th[aria-sort="descending"] { color: var(--text); font-weight: 600; }
   th[aria-sort="ascending"] .sb i, th[aria-sort="descending"] .sb i { opacity: 1; }
-  .sorthint { color: var(--muted); font-size: 14px; }
-  .sorthint button { background: none; border: none; padding: 0 0 0 6px; color: var(--muted); font-size: 14px; text-decoration: underline; text-decoration-color: var(--box); text-underline-offset: 3px; }
-  .sorthint button:hover { color: var(--text); text-decoration-color: var(--text); }
+  .sorthint { color: var(--muted); font-size: 14px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+  .sorthint .srl { color: var(--text); font-weight: 600; }
+  .sorthint .select select { color: var(--text); font-size: 15px; border: 1px solid var(--box); height: 34px; padding-left: 10px; }
+  .sorthint .select::after { right: 10px; }
+  .sorthint .sseg { padding: 2px; position: static; height: auto; }
+  .sorthint .sseg button { padding: 4px 12px; font-size: 14px; }
+  .sorthint .sdef, .sorthint .stip { font-size: 13px; }
+  .sorthint .stip { margin-left: auto; }
+  @media (max-width: 639px) { .sorthint .stip { display: none; } }
+  .sorthint #sortreset { background: none; border: none; padding: 0 0 0 6px; color: var(--muted); font-size: 14px; text-decoration: underline; text-decoration-color: var(--box); text-underline-offset: 3px; }
+  .sorthint #sortreset:hover { color: var(--text); text-decoration-color: var(--text); }
   .more { display: block; margin: 16px auto 0; }
   .num { text-align: right; }
   tbody tr:hover { background: var(--hover); }
@@ -1409,7 +1417,7 @@ function drawTable() {
     const c = cols[i];
     const s = state.sort?.i === i ? state.sort.dir : 0;
     const aria = s > 0 ? "ascending" : s < 0 ? "descending" : "none";
-    const icon = s > 0 ? "↑" : s < 0 ? "↓" : "↕";
+    const icon = s ? (numCol[i] ? (s < 0 ? "↓ 高→低" : "↑ 低→高") : (s < 0 ? "↓ 倒序" : "↑ 正序")) : "↕";
     const x = c.kind === "fixed" ? "" : `<button class="hide" data-k="${esc(c.key)}" aria-label="隐藏${esc(c.label)}列" title="隐藏这一列"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
     h += `<th class="${numCol[i] ? "num" : ""}${fx(c)}${x ? " cx" : ""}${c.key === "name" ? " nm" : ""}" aria-sort="${aria}"><span class="thx"><button class="sb" data-i="${i}" title="按${esc(c.label)}排序">${esc(c.label)}<i aria-hidden="true">${icon}</i></button>${x}</span></th>`;
   }
@@ -1482,14 +1490,28 @@ function drawTable() {
     $(`#tbl .sb[data-i="${i}"]`)?.focus();
   });
 
+  // 表格上方一行明明白白的「排序」：选按哪一列、从高到低还是从低到高（点表头也行，两边同步）
   const hint = $("#sorthint");
   if (hint) {
-    const d = state.defaultSort, isDefault = !state.sort || (d && state.sort.i === d.i && state.sort.dir === d.dir);
-    if (state.sort) {
-      const name = cols[state.sort.i].label;
-      hint.innerHTML = `按「${esc(name)}」${state.sort.dir < 0 ? "从高到低" : "从低到高"}排${isDefault ? "（规则默认）" : `<button id="sortreset">恢复默认</button>`}`;
-      $("#sortreset")?.addEventListener("click", () => { state.sort = d; drawTable(); });
-    } else hint.textContent = "按规则的顺序排";
+    const d = state.defaultSort, cur = state.sort;
+    const isDefault = !cur || (d && cur.i === d.i && cur.dir === d.dir);
+    const words = (i) => (numCol[i] ? ["从高到低", "从低到高"] : ["倒序", "正序"]);
+    const optsHTML = (d ? "" : `<option value="">规则原来的顺序</option>`) +
+      order.map((i) => `<option value="${i}"${cur?.i === i ? " selected" : ""}>${esc(cols[i].label)}</option>`).join("");
+    const w = cur ? words(cur.i) : null;
+    hint.innerHTML = `<span class="srl">排序</span><span class="select"><select id="sortcol" aria-label="按哪一列排序">${optsHTML}</select></span>` +
+      (cur ? `<span class="seg sseg" role="group" aria-label="排序方向"><button data-d="-1" aria-pressed="${cur.dir < 0}">${w[0]}</button><button data-d="1" aria-pressed="${cur.dir > 0}">${w[1]}</button></span>` : "") +
+      (isDefault ? `<span class="sdef">${d ? "规则默认" : ""}</span>` : `<button class="tlink" id="sortreset">恢复默认</button>`) +
+      `<span class="stip">也可以直接点表头</span>`;
+    fit($("#sortcol"));
+    $("#sortcol").onchange = (e) => {
+      const v = e.target.value;
+      if (v === "") state.sort = null;
+      else { const i = +v; state.sort = d && d.i === i ? d : { i, dir: numCol[i] ? -1 : 1 }; }
+      drawTable();
+    };
+    hint.querySelectorAll(".sseg button").forEach((bt) => bt.onclick = () => { state.sort = { i: state.sort.i, dir: +bt.dataset.d }; drawTable(); });
+    $("#sortreset")?.addEventListener("click", () => { state.sort = d; drawTable(); });
   }
 }
 
