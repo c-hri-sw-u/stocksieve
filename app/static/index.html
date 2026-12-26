@@ -82,6 +82,7 @@
   .qlist { list-style: none; margin: 0; padding: 0; }
   .qlist button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: none; border: none; border-radius: 12px; padding: 9px 20px; font-size: 15px; color: var(--text); }
   .qlist button:hover, .qlist button:focus-visible { background: var(--hover); }
+  .qlist .qs { flex: none; color: var(--warn); fill: var(--warn); stroke: var(--warn); margin-right: -2px; }
   .qlist .qt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .qlist .qa { flex: none; color: var(--muted); opacity: 0; font-size: 13px; transition: opacity .15s; }
   .qlist button:hover .qa, .qlist button:focus-visible .qa { opacity: 1; }
@@ -1163,7 +1164,7 @@ function refreshSavedCount() {
   if (!n) { box.innerHTML = ""; return; }
   const list = loadSaved().slice(0, 3);
   box.innerHTML = `<h3 class="qh"><span>我的收藏 · 点一下直接出结果</span><button class="qall" id="savedAll">${n > list.length ? `查看全部 ${n} 条 →` : "管理 →"}</button></h3>
-    <ul class="qlist">${list.map((x, k) => `<li><button data-k="${k}" title="${esc(x.query)}"><span class="qt">${esc(x.name)}${x.query.length > x.name.length && x.query.startsWith(x.name) ? "…" : ""}</span><span class="qa">打开 →</span></button></li>`).join("")}</ul>`;
+    <ul class="qlist">${list.map((x, k) => `<li><button data-k="${k}" title="${esc(x.query)}"><svg class="qs" width="14" height="14" viewBox="0 0 24 24" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg><span class="qt">${esc(x.name)}${x.query.length > x.name.length && x.query.startsWith(x.name) ? "…" : ""}</span><span class="qa">打开 →</span></button></li>`).join("")}</ul>`;
   box.querySelectorAll("button[data-k]").forEach((b) => b.onclick = () => runSaved(list[+b.dataset.k]));
   $("#savedAll").onclick = (e) => { e.stopPropagation(); openLib("saved"); };
 }
