@@ -80,8 +80,19 @@
   .mine { margin-top: 22px; text-align: center; font-size: 14px; color: var(--muted); display: flex; justify-content: center; align-items: center; gap: 6px; flex-wrap: wrap; }
   .mlink { background: none; border: none; color: var(--muted); padding: 6px 8px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
   .mlink:hover, .mlink[aria-expanded="true"] { color: var(--text); background: var(--hover); }
-  .mlink .n { font-variant-numeric: tabular-nums; font-size: 12px; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--line); color: var(--text); }
-  .mlink .n:empty { display: none; }
+  .favtop { color: var(--text); font-weight: 600; }
+  .favtop svg { color: var(--warn); fill: var(--warn); }
+  .favtop .n { margin-left: -2px; }
+  .saved { margin-top: 28px; text-align: center; }
+  .saved[hidden] { display: none; }
+  .saved .sh { font-size: 15px; font-weight: 600; margin-bottom: 4px; display: inline-flex; align-items: center; gap: 6px; }
+  .saved .sh svg { color: var(--warn); fill: var(--warn); }
+  .saved .ss { display: block; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+  .saved .chipsrow button { border-color: var(--text); font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
+  .saved .chipsrow button svg { color: var(--warn); fill: var(--warn); flex: none; }
+  .saved .chipsrow .all { border-color: var(--box); font-weight: 400; color: var(--muted); }
+  .mlink .n, .favtop .n { font-variant-numeric: tabular-nums; font-size: 12px; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--line); color: var(--text); }
+  .mlink .n:empty, .favtop .n:empty { display: none; }
   @media (max-width: 520px) { .refine button { flex: 1 1 100%; } }
 
   #result { width: 100%; max-width: 1080px; margin: 8px auto 0; padding: 0 16px 64px; }
@@ -264,6 +275,8 @@
   /* 数据管理 */
   .tools { display: flex; align-items: center; gap: 2px; }
   .data-btn { align-items: center; gap: 7px; font-size: 14px; padding: 5px 10px; }
+  .data-btn, .brand { white-space: nowrap; }
+  @media (max-width: 520px) { .top { padding: 14px 10px; } .tools { gap: 0; } .data-btn { font-size: 13px; padding: 5px 6px; gap: 5px; } .brand { font-size: 15px; gap: 6px; } }
   .sdot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); opacity: .6; flex: none; }
   .sdot.ok { background: var(--ok); opacity: 1; }
   .sdot.stale { background: var(--warn); opacity: 1; }
@@ -488,6 +501,7 @@
   <button class="brand" id="home" title="返回首页"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg><svg class="logo" width="21" height="21" aria-hidden="true" viewBox="0 0 24 24"><g fill="currentColor" opacity=".22"><circle cx="2.4" cy="8.8" r="1.05"/><circle cx="2.4" cy="12.0" r="1.05"/><circle cx="2.4" cy="15.2" r="1.05"/><circle cx="5.6" cy="5.6" r="1.05"/><circle cx="5.6" cy="8.8" r="1.05"/><circle cx="5.6" cy="12.0" r="1.05"/><circle cx="5.6" cy="15.2" r="1.05"/><circle cx="8.8" cy="2.4" r="1.05"/><circle cx="8.8" cy="5.6" r="1.05"/><circle cx="8.8" cy="8.8" r="1.05"/><circle cx="8.8" cy="15.2" r="1.05"/><circle cx="8.8" cy="18.4" r="1.05"/><circle cx="8.8" cy="21.6" r="1.05"/><circle cx="12.0" cy="2.4" r="1.05"/><circle cx="12.0" cy="5.6" r="1.05"/><circle cx="12.0" cy="8.8" r="1.05"/><circle cx="12.0" cy="12.0" r="1.05"/><circle cx="12.0" cy="18.4" r="1.05"/><circle cx="12.0" cy="21.6" r="1.05"/><circle cx="15.2" cy="2.4" r="1.05"/><circle cx="15.2" cy="5.6" r="1.05"/><circle cx="15.2" cy="12.0" r="1.05"/><circle cx="15.2" cy="15.2" r="1.05"/><circle cx="15.2" cy="18.4" r="1.05"/><circle cx="15.2" cy="21.6" r="1.05"/><circle cx="18.4" cy="8.8" r="1.05"/><circle cx="18.4" cy="12.0" r="1.05"/><circle cx="18.4" cy="15.2" r="1.05"/><circle cx="18.4" cy="18.4" r="1.05"/><circle cx="21.6" cy="8.8" r="1.05"/><circle cx="21.6" cy="12.0" r="1.05"/><circle cx="21.6" cy="15.2" r="1.05"/></g><g fill="currentColor"><circle cx="5.6" cy="18.4" r="1.3"/><circle cx="8.8" cy="12.0" r="1.3"/><circle cx="12.0" cy="15.2" r="1.3"/><circle cx="15.2" cy="8.8" r="1.3"/><circle cx="18.4" cy="5.6" r="1.3"/></g></svg>选股神器</button>
   <span class="disclaimer" role="note">数据仅供参考，不构成投资建议</span>
   <span class="tools">
+  <button class="ghost data-btn favtop" id="libBtn" aria-haspopup="dialog" aria-controls="libpop" aria-expanded="false" title="收藏的规则和示例（⌘K）"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>我的收藏<span class="n" id="mineN"></span></button>
   <button class="ghost data-btn" id="aiBtn" aria-haspopup="dialog" aria-controls="aidrawer"><span class="sdot" id="aidot"></span>AI 设置</button>
   <button class="ghost data-btn" id="dataBtn" aria-haspopup="dialog" aria-controls="drawer"><span class="sdot" id="sdot"></span>行情数据</button>
   <button class="ghost" id="theme" aria-label="切换深色或亮色模式" title="切换深色 / 亮色">
@@ -538,8 +552,9 @@
     </div>
   </div>
   <p class="kbd">按回车开始 · Shift + 回车换行</p>
+  <div class="saved" id="savedBox" hidden></div>
   <div class="examples" id="examples"><span class="exl">不知道怎么写？点一个试试：</span><span class="chipsrow" id="exchips"></span></div>
-  <div class="mine"><button class="mlink" id="libBtn" aria-haspopup="dialog" aria-controls="libpop" aria-expanded="false" title="收藏的规则和示例（⌘K）"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>我的收藏<span class="n" id="mineN"></span></button><span class="msep" aria-hidden="true">·</span><button class="mlink" id="codeBtn" aria-haspopup="dialog" aria-controls="pastepop" aria-expanded="false">已有规则代码？粘贴运行</button></div>
+  <div class="mine"><button class="mlink" id="codeBtn" aria-haspopup="dialog" aria-controls="pastepop" aria-expanded="false">已有规则代码？粘贴运行</button></div>
 </div>
 
 <section id="result" aria-live="polite"></section>
@@ -1049,6 +1064,7 @@ function runExample(e) {
 
 // ---------------------------------------------------------------- 收藏（存在本机浏览器里）
 const SAVE_KEY = "xg.saved.v1";
+const IC_STAR_FILL = `<svg width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>`;
 let memSaved = [];  // 浏览器禁止存储时退回内存
 function loadSaved() {
   try { return JSON.parse(localStorage.getItem(SAVE_KEY) || "[]"); } catch (e) { return memSaved; }
@@ -1067,6 +1083,14 @@ function refreshSavedCount() {
   const n = loadSaved().length;
   $("#savedN").textContent = n ? String(n) : "";
   $("#mineN").textContent = n ? String(n) : "";
+  // 首页：有收藏就直接摆出来，一点就出结果
+  const box = $("#savedBox"); if (!box) return;
+  box.hidden = !n;
+  if (!n) { box.innerHTML = ""; return; }
+  const list = loadSaved().slice(0, 6);
+  box.innerHTML = `<span class="sh">${IC_STAR_FILL}我的收藏</span><span class="ss">点一下直接出结果，不用再等 AI</span><span class="chipsrow">${list.map((x, k) => `<button data-k="${k}" title="${esc(x.query)}">${IC_STAR_FILL}${esc(x.name)}</button>`).join("")}${n > list.length || n > 0 ? `<button class="all" id="savedAll">${n > list.length ? `全部 ${n} 条` : "管理收藏"}</button>` : ""}</span>`;
+  box.querySelectorAll("button[data-k]").forEach((b) => b.onclick = () => runSaved(list[+b.dataset.k]));
+  $("#savedAll").onclick = (e) => { e.stopPropagation(); openLib("saved"); };
 }
 
 function drawFav() {
@@ -1240,11 +1264,15 @@ function closeLib() {
   $("#libpop").classList.remove("open");
   $("#libBtn").setAttribute("aria-expanded", "false");
 }
-$("#libBtn").onclick = (e) => { e.stopPropagation(); libOpen() ? closeLib() : openLib(); };
+$("#libBtn").onclick = (e) => {
+  e.stopPropagation();
+  if (document.body.classList.contains("has-result")) { goHome(); setTimeout(() => openLib("saved"), 50); return; }
+  libOpen() ? closeLib() : openLib("saved");
+};
 $("#tabSaved").onclick = () => { libTab = "saved"; drawLib(); $("#libq").focus(); };
 $("#tabEx").onclick = () => { libTab = "examples"; drawLib(); $("#libq").focus(); };
 $("#libq").oninput = () => { libActive = 0; drawLib(); };
-document.addEventListener("click", (e) => { if (libOpen() && !e.target.closest("#libpop") && !e.target.closest("#libBtn")) closeLib(); });
+document.addEventListener("click", (e) => { if (libOpen() && !e.target.closest("#libpop") && !e.target.closest("#libBtn") && !e.target.closest("#savedAll")) closeLib(); });
 $("#libpop").addEventListener("keydown", (e) => {
   if (e.target.classList.contains("rn")) return;  // 正在重命名
   if (e.key === "ArrowDown" || e.key === "ArrowUp") {
