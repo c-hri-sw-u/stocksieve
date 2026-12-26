@@ -15,16 +15,16 @@
 </script>
 <style>
   :root, [data-theme="light"] {
-    --bg: #ffffff; --text: #000000; --muted: #5f5f5f; --line: #e6e6e6; --box: #d0d0d0;
+    --bg: #ffffff; --text: #000000; --muted: #555555; --line: #e6e6e6; --box: #d0d0d0;
     --hover: #f5f5f5; --up: #d00000; --down: #007a3d; --err: #c00000; --ok: #16a34a; --warn: #d97706; --scrim: rgba(0,0,0,.18);
   }
   [data-theme="dark"] {
-    --bg: #000000; --text: #ffffff; --muted: #a3a3a3; --line: #262626; --box: #404040;
+    --bg: #000000; --text: #ffffff; --muted: #ababab; --line: #262626; --box: #404040;
     --hover: #141414; --up: #ff5c5c; --down: #2fd47a; --err: #ff6b6b; --ok: #2fd47a; --warn: #f5a524; --scrim: rgba(0,0,0,.6);
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--text); }
-  body { min-height: 100vh; display: flex; flex-direction: column; font: 15px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+  body { min-height: 100vh; display: flex; flex-direction: column; font: 16px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
   button, input, textarea, select { font: inherit; color: inherit; }
   button { cursor: pointer; }
   :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
@@ -32,8 +32,6 @@
   .top { display: flex; align-items: center; justify-content: space-between; max-width: 1080px; margin: 0 auto; padding: 18px 16px; }
   .brand { font-weight: 700; letter-spacing: .02em; background: none; border: none; padding: 4px 6px 4px 0; display: inline-flex; align-items: center; gap: 8px; border-radius: 8px; }
   .brand svg:not(.logo) { display: none; color: var(--muted); }
-  body.has-result .brand svg:not(.logo) { display: block; }
-  body.has-result .brand:hover svg:not(.logo) { color: var(--text); }
   .brand .logo { display: block; flex: none; }
   .ghost { background: none; border: none; padding: 6px; border-radius: 8px; color: var(--muted); display: inline-flex; }
   .ghost:hover { color: var(--text); background: var(--hover); }
@@ -43,17 +41,21 @@
   .foot-disc { display: none; }
   @media (max-width: 639px) { .top .disclaimer { display: none; } .foot-disc { display: block; margin-bottom: 4px; } }
   .hero { width: 100%; max-width: 720px; margin: auto; padding: 0 16px 6vh; }
-  body.has-result .hero { margin: 0 auto; padding: 24px 16px 0; }
-  h1 { font-size: 30px; font-weight: 700; margin: 0 0 24px; text-align: center; letter-spacing: -.01em; }
-  body.has-result h1 { display: none; }
+  body.has-result .hero { display: none; }
+  h1 { font-size: 32px; font-weight: 700; margin: 0 0 10px; text-align: center; letter-spacing: -.01em; }
+  .lead { text-align: center; color: var(--muted); margin: 0 0 24px; font-size: 16px; }
+  .kbd { text-align: center; color: var(--muted); font-size: 13px; margin: 10px 0 0; }
 
   .box { border: 1px solid var(--box); border-radius: 16px; padding: 14px 14px 10px 18px; background: var(--bg); }
   .box:focus-within { border-color: var(--muted); }
   .box textarea:focus, .box textarea:focus-visible { outline: none; box-shadow: none; }
   .row select:focus:not(:focus-visible) { outline: none; }
-  textarea { width: 100%; border: none; outline: none; resize: none; background: transparent; font-size: 17px; min-height: 52px; max-height: 240px; padding: 0; }
+  textarea { width: 100%; border: none; outline: none; resize: none; background: transparent; font-size: 18px; min-height: 56px; max-height: 240px; padding: 0; }
   textarea::placeholder { color: var(--muted); }
-  .row { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
+  .row { display: flex; align-items: center; gap: 4px; margin-top: 8px; flex-wrap: wrap; row-gap: 8px; }
+  .opt { display: inline-flex; align-items: center; gap: 0; font-size: 14px; color: var(--muted); }
+  .opt .pl { padding-left: 4px; }
+  .opt .select select { color: var(--text); font-size: 15px; }
   .select { position: relative; }
   .select select {
     appearance: none; -webkit-appearance: none; border: none; background: transparent; color: var(--muted);
@@ -64,15 +66,48 @@
   .dates { display: none; align-items: center; gap: 4px; font-size: 13px; color: var(--muted); }
   .dates.on { display: inline-flex; }
   .dates input { border: none; background: transparent; color: var(--text); font-size: 13px; color-scheme: light dark; padding: 2px; }
-  .go { margin-left: auto; width: 36px; height: 36px; border-radius: 50%; border: none; background: var(--text); color: var(--bg); display: grid; place-items: center; flex: none; }
+  .go { margin-left: auto; height: 42px; padding: 0 18px 0 20px; border-radius: 999px; border: none; background: var(--text); color: var(--bg); display: inline-flex; align-items: center; gap: 8px; flex: none; font-size: 16px; font-weight: 600; }
+  .go:hover { opacity: .85; }
   .go:disabled { opacity: .35; cursor: default; }
+  @media (max-width: 520px) { .go { width: 100%; justify-content: center; margin-left: 0; } }
 
-  .examples { margin-top: 14px; font-size: 14px; color: var(--muted); text-align: center; }
-  .examples button { background: none; border: none; padding: 2px 4px; color: var(--muted); text-decoration: underline; text-decoration-color: var(--box); text-underline-offset: 3px; }
-  .examples button:hover { color: var(--text); text-decoration-color: var(--text); }
-  body.has-result .examples { display: none; }
+  .examples { margin-top: 32px; text-align: center; }
+  .exl { display: block; font-size: 14px; color: var(--muted); margin-bottom: 10px; }
+  .chipsrow { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .chipsrow button { border: 1px solid var(--box); background: none; border-radius: 999px; padding: 7px 16px; font-size: 15px; color: var(--text); }
+  .chipsrow button:hover { background: var(--hover); border-color: var(--muted); }
+  .mine { margin-top: 22px; text-align: center; font-size: 14px; color: var(--muted); display: flex; justify-content: center; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .mlink { background: none; border: none; color: var(--muted); padding: 6px 8px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+  .mlink:hover, .mlink[aria-expanded="true"] { color: var(--text); background: var(--hover); }
+  .mlink .n { font-variant-numeric: tabular-nums; font-size: 12px; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--line); color: var(--text); }
+  .mlink .n:empty { display: none; }
+  @media (max-width: 520px) { .refine button { flex: 1 1 100%; } }
 
-  #result { width: 100%; max-width: 1080px; margin: 32px auto 0; padding: 0 16px 64px; }
+  #result { width: 100%; max-width: 1080px; margin: 8px auto 0; padding: 0 16px 64px; }
+  /* 结果页头部：返回 → 标题 → 一句话说明 → 数量和时间 → 操作 */
+  .rback { background: none; border: none; color: var(--muted); font-size: 15px; padding: 6px 10px 6px 4px; margin-left: -4px; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px; }
+  .rback:hover { color: var(--text); background: var(--hover); }
+  .rtitle { font-size: 26px; font-weight: 700; margin: 10px 0 6px; letter-spacing: -.01em; line-height: 1.35; }
+  .rdesc { margin: 0 0 14px; font-size: 16px; line-height: 1.7; max-width: 820px; }
+  .rq { margin: 0 0 14px; font-size: 14px; color: var(--muted); }
+  .rmeta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; font-size: 15px; color: var(--muted); }
+  .rmeta .cnt { color: var(--text); font-size: 18px; font-weight: 700; }
+  .rmeta .opt .select select { font-size: 15px; }
+  .rmeta .dates input { font-size: 14px; }
+  .rmeta .demo { font-size: 13px; border: 1px solid var(--box); border-radius: 999px; padding: 0 8px; }
+  .ract { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .btn2 { height: 38px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--box); background: none; font-size: 15px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .btn2:hover, .btn2[aria-expanded="true"] { background: var(--hover); border-color: var(--muted); }
+  .btn2[aria-pressed="true"] { border-color: var(--text); }
+  .btn2 .cv { transition: transform .15s; }
+  .btn2[aria-expanded="true"] .cv { transform: rotate(180deg); }
+  .rwait .wq { font-size: 20px; font-weight: 600; margin: 14px 0 0; line-height: 1.5; }
+  .rwait .wh { color: var(--muted); font-size: 14px; margin: 4px 0 0; }
+  .rwait .aiprog { text-align: left; padding: 24px 0 0; font-size: 16px; }
+  .rwait .think { margin-left: 0; }
+  .rwait .think summary { text-align: left; }
+  .rerr { padding: 20px 0; }
+  .rerr p { margin: 0 0 14px; color: var(--err); white-space: pre-wrap; }
   .sum { display: flex; align-items: baseline; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
   .sum b { font-size: 20px; }
   .sum .m { color: var(--muted); font-size: 13px; }
@@ -92,7 +127,7 @@
   .link { background: none; border: none; color: var(--muted); font-size: 14px; padding: 4px 8px; border-radius: 6px; }
   .link:hover, .link[aria-expanded="true"] { color: var(--text); background: var(--hover); }
 
-  .rule { padding: 16px 0; border-bottom: 1px solid var(--line); font-size: 14px; display: none; }
+  .rule { margin-top: 14px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px; font-size: 15px; display: none; }
   .rule.on { display: block; }
   .rule p { margin: 0 0 6px; }
   .rule ul { margin: 0 0 12px; padding-left: 18px; color: var(--muted); }
@@ -154,12 +189,12 @@
   .colpop label em { font-style: normal; font-size: 12px; color: var(--muted); margin-left: auto; }
   .colpop input { accent-color: var(--text); margin: 0; }
   .colpop .cf { border-top: 1px solid var(--line); margin-top: 6px; padding: 8px 14px 4px; }
-  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 14px; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 15px; }
   th, td { padding: 10px 12px; text-align: left; white-space: nowrap; }
   td { border-bottom: 1px solid var(--line); }
   th:first-child, td:first-child { padding-left: 0; }
-  th { font-weight: 500; color: var(--muted); font-size: 13px; padding-top: 6px; padding-bottom: 6px; white-space: nowrap; }
-  .sb { background: none; border: none; padding: 4px 0; margin: 0; font-size: 13px; color: inherit; font-weight: inherit; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  th { font-weight: 500; color: var(--muted); font-size: 14px; padding-top: 6px; padding-bottom: 6px; white-space: nowrap; }
+  .sb { background: none; border: none; padding: 4px 0; margin: 0; font-size: 14px; color: inherit; font-weight: inherit; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
   th.num .sb { flex-direction: row-reverse; }
   th.num .thx { justify-content: flex-end; }
   .sb i { font-style: normal; font-size: 11px; opacity: .35; width: 9px; text-align: center; }
@@ -167,8 +202,8 @@
   .sb:hover i { opacity: .8; }
   th[aria-sort="ascending"], th[aria-sort="descending"] { color: var(--text); font-weight: 600; }
   th[aria-sort="ascending"] .sb i, th[aria-sort="descending"] .sb i { opacity: 1; }
-  .sorthint { color: var(--muted); font-size: 13px; }
-  .sorthint button { background: none; border: none; padding: 0 0 0 6px; color: var(--muted); font-size: 13px; text-decoration: underline; text-decoration-color: var(--box); text-underline-offset: 3px; }
+  .sorthint { color: var(--muted); font-size: 14px; }
+  .sorthint button { background: none; border: none; padding: 0 0 0 6px; color: var(--muted); font-size: 14px; text-decoration: underline; text-decoration-color: var(--box); text-underline-offset: 3px; }
   .sorthint button:hover { color: var(--text); text-decoration-color: var(--text); }
   .more { display: block; margin: 16px auto 0; }
   .num { text-align: right; }
@@ -191,6 +226,7 @@
   .opn { left: calc(100% + 21px); } .opm { left: calc(100% + 39px); padding: 3px 2px; }
   tr:hover .opn, tr:hover .opm, .opn:focus-visible, .opm:focus-visible { opacity: 1; }
   .opn:hover, .opm:hover { color: var(--text); background: var(--hover); }
+  td .opn { opacity: .3; }
   @media (hover: none) { .opn, .opm { opacity: .5; } }
   .openmenu { position: fixed; z-index: 40; min-width: 160px; background: var(--bg); border: 1px solid var(--box); border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.14); padding: 4px; display: none; }
   [data-theme="dark"] .openmenu { box-shadow: 0 10px 28px rgba(0,0,0,.6); }
@@ -338,30 +374,39 @@
   .refstat .aiprog { padding: 6px 0 0; text-align: left; }
   .refstat .think { margin: 6px 0 0; }
   .refstat .think summary { text-align: left; }
-  .rule .lbl2 { font-size: 12px; color: var(--muted); margin: 10px 0 2px; }
+  .rule .lbl2 { font-size: 13px; color: var(--muted); margin: 14px 0 2px; }
+  .rule details.adv { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .rule details.adv > summary { cursor: pointer; font-size: 14px; color: var(--muted); }
+  .rule details.adv > summary:hover { color: var(--text); }
+  .rule details.adv[open] > summary { margin-bottom: 10px; }
   .rule details.think { max-width: none; margin: 0 0 12px; }
   .rule details.think summary { text-align: left; }
   .rule details.think .tx { max-height: 240px; }
   .ainote2 { font-size: 12px; color: var(--muted); margin-top: 6px; }
 
   /* 在当前结果上修改 */
-  .refine { display: flex; align-items: center; gap: 6px; height: 44px; margin: 16px 0 0; border: 1px solid var(--line); border-radius: 10px; padding: 0 6px 0 12px; }
-  .refine:focus-within { border-color: var(--muted); }
-  .refine input { flex: 1; min-width: 0; border: none; background: transparent; font-size: 14px; padding: 6px 0; outline: none; }
+  .refbox { margin: 22px 0 0; padding: 16px; border-radius: 14px; background: var(--hover); }
+  .refbox .rl { display: block; font-size: 15px; font-weight: 600; margin: 0 0 8px; }
+  .refine { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .refine input { flex: 1 1 260px; min-width: 0; height: 44px; border: 1px solid var(--box); border-radius: 10px; background: var(--bg); font-size: 16px; padding: 0 12px; outline: none; }
+  .refine input:focus { border-color: var(--muted); }
   .refine input::placeholder { color: var(--muted); }
-  .refine button { width: 26px; height: 26px; border-radius: 50%; border: none; background: var(--text); color: var(--bg); display: grid; place-items: center; flex: none; }
+  .refine button { height: 44px; padding: 0 18px; border-radius: 10px; border: none; background: var(--text); color: var(--bg); font-size: 15px; font-weight: 600; flex: none; }
   .refine button:disabled { opacity: .3; cursor: default; }
-  .refstat { font-size: 13px; color: var(--muted); margin: 4px 0 0; min-height: 0; }
+  .refstat { font-size: 14px; color: var(--muted); margin: 6px 0 0; min-height: 0; }
   .refstat.err { color: var(--err); padding: 0; text-align: left; }
-  .vbar { display: flex; align-items: center; gap: 2px; margin-top: 12px; font-size: 12px; color: var(--muted); min-width: 0; }
+  .vbar { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 4px; margin-top: 12px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .vbar .vl { margin-right: 4px; }
   .vbar .vs { display: flex; align-items: center; gap: 2px; flex: none; }
-  .vbar button { background: none; border: none; padding: 2px 4px; border-radius: 6px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .vbar button { background: none; border: 1px solid transparent; padding: 2px 8px; border-radius: 8px; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
   .vbar button:hover { background: var(--hover); color: var(--text); }
-  .vbar button[aria-current="true"] { color: var(--text); font-weight: 600; }
+  .vbar button[aria-current="true"] { color: var(--text); font-weight: 600; border-color: var(--box); background: var(--bg); }
   .vbar .ar { opacity: .5; }
   /* 改动说明：默认一行省略，点一下展开全文 */
-  .change { flex: 1; min-width: 0; margin-left: 4px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #tbl { margin-top: 16px; }
+  .change { flex-basis: 100%; min-width: 0; font-size: 14px; color: var(--text); margin-top: 6px; }
+  #tbl { margin-top: 22px; }
+  .tblhead { display: flex; align-items: baseline; gap: 12px; margin-top: 24px; font-size: 14px; color: var(--muted); }
+  .tblhead + #tbl { margin-top: 8px; }
   #tbl.busy { opacity: .35; pointer-events: none; transition: opacity .2s; }
   .favalt { background: none; border: none; color: var(--muted); font-size: 13px; text-decoration: underline; text-decoration-color: var(--box); text-underline-offset: 3px; padding: 4px 6px; }
   .favalt:hover { color: var(--text); }
@@ -429,8 +474,8 @@
   <button class="brand" id="home" title="返回首页"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg><svg class="logo" width="21" height="21" aria-hidden="true" viewBox="0 0 24 24"><g fill="currentColor" opacity=".22"><circle cx="2.4" cy="8.8" r="1.05"/><circle cx="2.4" cy="12.0" r="1.05"/><circle cx="2.4" cy="15.2" r="1.05"/><circle cx="5.6" cy="5.6" r="1.05"/><circle cx="5.6" cy="8.8" r="1.05"/><circle cx="5.6" cy="12.0" r="1.05"/><circle cx="5.6" cy="15.2" r="1.05"/><circle cx="8.8" cy="2.4" r="1.05"/><circle cx="8.8" cy="5.6" r="1.05"/><circle cx="8.8" cy="8.8" r="1.05"/><circle cx="8.8" cy="15.2" r="1.05"/><circle cx="8.8" cy="18.4" r="1.05"/><circle cx="8.8" cy="21.6" r="1.05"/><circle cx="12.0" cy="2.4" r="1.05"/><circle cx="12.0" cy="5.6" r="1.05"/><circle cx="12.0" cy="8.8" r="1.05"/><circle cx="12.0" cy="12.0" r="1.05"/><circle cx="12.0" cy="18.4" r="1.05"/><circle cx="12.0" cy="21.6" r="1.05"/><circle cx="15.2" cy="2.4" r="1.05"/><circle cx="15.2" cy="5.6" r="1.05"/><circle cx="15.2" cy="12.0" r="1.05"/><circle cx="15.2" cy="15.2" r="1.05"/><circle cx="15.2" cy="18.4" r="1.05"/><circle cx="15.2" cy="21.6" r="1.05"/><circle cx="18.4" cy="8.8" r="1.05"/><circle cx="18.4" cy="12.0" r="1.05"/><circle cx="18.4" cy="15.2" r="1.05"/><circle cx="18.4" cy="18.4" r="1.05"/><circle cx="21.6" cy="8.8" r="1.05"/><circle cx="21.6" cy="12.0" r="1.05"/><circle cx="21.6" cy="15.2" r="1.05"/></g><g fill="currentColor"><circle cx="5.6" cy="18.4" r="1.3"/><circle cx="8.8" cy="12.0" r="1.3"/><circle cx="12.0" cy="15.2" r="1.3"/><circle cx="15.2" cy="8.8" r="1.3"/><circle cx="18.4" cy="5.6" r="1.3"/></g></svg>选股神器</button>
   <span class="disclaimer" role="note">数据仅供参考，不构成投资建议</span>
   <span class="tools">
-  <button class="ghost data-btn" id="aiBtn" aria-haspopup="dialog" aria-controls="aidrawer"><span class="sdot" id="aidot"></span>AI</button>
-  <button class="ghost data-btn" id="dataBtn" aria-haspopup="dialog" aria-controls="drawer"><span class="sdot" id="sdot"></span>数据</button>
+  <button class="ghost data-btn" id="aiBtn" aria-haspopup="dialog" aria-controls="aidrawer"><span class="sdot" id="aidot"></span>AI 设置</button>
+  <button class="ghost data-btn" id="dataBtn" aria-haspopup="dialog" aria-controls="drawer"><span class="sdot" id="sdot"></span>行情数据</button>
   <button class="ghost" id="theme" aria-label="切换深色或亮色模式" title="切换深色 / 亮色">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>
   </button>
@@ -439,25 +484,22 @@
 
 <div class="hero">
   <h1>你想找什么样的股票？</h1>
+  <p class="lead">用大白话写下条件，AI 会把它变成选股规则，从全部 A 股里帮你挑出来。</p>
   <div class="box">
-    <textarea id="query" rows="2" placeholder="例如：最近 20 天涨幅超过 15%，站上 60 日均线，市值大于 100 亿" aria-label="筛选规则"></textarea>
+    <textarea id="query" rows="2" placeholder="例如：最近 20 天涨了 15% 以上，市值大于 100 亿" aria-label="选股条件"></textarea>
     <div class="row">
-      <span class="select"><select id="market" aria-label="市场"></select></span>
-      <span class="select"><select id="range" aria-label="时间范围">
+      <label class="opt"><span class="pl">市场</span><span class="select"><select id="market" aria-label="市场"></select></span></label>
+      <label class="opt"><span class="pl">时间</span><span class="select"><select id="range" aria-label="时间范围">
         <option value="30">近 1 个月</option>
         <option value="91" selected>近 3 个月</option>
         <option value="182">近 6 个月</option>
         <option value="365">近 1 年</option>
         <option value="1095">近 3 年</option>
         <option value="1826">近 5 年</option>
-        <option value="custom">自定义</option>
-      </select></span>
-      <span class="dates" id="dates"><input type="date" id="start" aria-label="开始日期">–<input type="date" id="end" aria-label="结束日期"></span>
-      <button class="libbtn codebtn" id="codeBtn" aria-haspopup="dialog" aria-controls="pastepop" aria-expanded="false" aria-label="粘贴规则代码" title="粘贴规则代码直接运行"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg></button>
-      <button class="libbtn" id="libBtn" aria-haspopup="listbox" aria-controls="libpop" aria-expanded="false" aria-label="规则库" title="规则库：示例和收藏（⌘K）"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></button>
-      <button class="go" id="run" aria-label="开始筛选" title="开始筛选（⌘/Ctrl + Enter）">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
-      </button>
+        <option value="custom">自己选日期</option>
+      </select></span></label>
+      <span class="dates" id="dates"><input type="date" id="start" aria-label="开始日期">到<input type="date" id="end" aria-label="结束日期"></span>
+      <button class="go" id="run" title="回车也可以开始">生成规则并筛选<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     </div>
   <div class="pop" id="pastepop" role="dialog" aria-label="粘贴规则代码">
       <div class="pastebox">
@@ -481,7 +523,9 @@
       </div>
     </div>
   </div>
-  <div class="examples" id="examples">试试</div>
+  <p class="kbd">按回车开始 · Shift + 回车换行</p>
+  <div class="examples" id="examples"><span class="exl">不知道怎么写？点一个试试：</span><span class="chipsrow" id="exchips"></span></div>
+  <div class="mine"><button class="mlink" id="libBtn" aria-haspopup="dialog" aria-controls="libpop" aria-expanded="false" title="收藏的规则和示例（⌘K）"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>我的收藏<span class="n" id="mineN"></span></button><span class="msep" aria-hidden="true">·</span><button class="mlink" id="codeBtn" aria-haspopup="dialog" aria-controls="pastepop" aria-expanded="false">已有规则代码？粘贴运行</button></div>
 </div>
 
 <section id="result" aria-live="polite"></section>
@@ -498,7 +542,7 @@
     </button>
   </div>
   <div class="db">
-    <div class="ainote" id="ainote">先填一个 API Key 才能用自己写的规则，示例和收藏不需要。</div>
+    <div class="ainote" id="ainote"><b>还差一步：</b>让 AI 生成规则，需要先填一个 API Key（只用填一次）。<br>不想现在填？首页的示例和你收藏的规则不需要 Key，可以直接点。</div>
     <div class="seg" role="group" aria-label="服务商">
       <button id="pvDeepseek" data-p="deepseek">DeepSeek</button>
       <button id="pvOpenrouter" data-p="openrouter">OpenRouter</button>
@@ -587,7 +631,7 @@ $("#end").addEventListener("change", saveRange);
 
 // 下拉框宽度跟随当前选中项，而不是最长的选项
 const ruler = document.createElement("span");
-ruler.style.cssText = "position:absolute;visibility:hidden;white-space:pre;font-size:14px";
+ruler.style.cssText = "position:absolute;visibility:hidden;white-space:pre;font-size:15px";
 document.body.appendChild(ruler);
 function fit(sel) { ruler.textContent = sel.options[sel.selectedIndex]?.text || ""; sel.style.width = ruler.offsetWidth + 32 + "px"; }
 
@@ -597,7 +641,8 @@ q.addEventListener("input", () => {
   q.style.height = "auto"; q.style.height = q.scrollHeight + "px";
   state.exampleId = null;
 });
-q.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); run(); } });
+// 回车直接开始（和聊天软件一样），Shift + 回车换行；正在用输入法选字时不算
+q.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); run(); } });
 $("#run").onclick = () => run();
 
 async function init() {
@@ -611,12 +656,12 @@ async function init() {
   restoreRange();
   fit($("#market")); fit($("#range"));
   applyRange();
-  const ex = $("#examples");
-  meta.examples.forEach((e, i) => {
+  const ex = $("#exchips");
+  meta.examples.forEach((e) => {
     const b = document.createElement("button");
-    b.textContent = e.title;
+    b.textContent = e.title; b.title = e.query;
     b.onclick = () => runExample(e);
-    ex.append(i ? " · " : " ", b);
+    ex.append(b);
   });
   refreshSavedCount();
   drawAIDot();
@@ -637,6 +682,9 @@ async function init() {
   }
 }
 
+const BACK = `<button class="rback" id="rback"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>重新写条件</button>`;
+function bindBack() { $("#rback")?.addEventListener("click", goHome); }
+
 async function run(opts = {}) {
   const query = q.value.trim();
   if (!opts.code && !state.exampleId && !query) { q.focus(); return; }
@@ -648,11 +696,17 @@ async function run(opts = {}) {
   // 进入结果页时记一条浏览器历史，「返回」键可以回到首页
   if (!document.body.classList.contains("has-result")) history.pushState({ view: "result" }, "");
   document.body.classList.add("has-result");
+  closeLib(); closePaste();
+  window.scrollTo(0, 0);
   $("#run").disabled = true;
   let prog = null;
-  if (viaAI) prog = progressIn($("#result"), "准备中");
-  else {
-    $("#result").innerHTML = `<div class="loading"><span class="dot"></span><span class="dot"></span><span class="dot"></span><div style="margin-top:10px" id="ldmsg">筛选中</div></div>`;
+  // 等待页：把用户写的条件摆在最上面，让人知道「正在处理的是我刚才那句话」
+  const head = `${BACK}<div class="rwait"><p class="wq">${esc(opts.title || query || "粘贴的规则代码")}</p>`;
+  if (viaAI) {
+    $("#result").innerHTML = head + `<p class="wh">AI 正在把这句话变成选股规则，然后在全部 A 股里筛选。通常要 20～60 秒，请稍等。</p><div id="wprog"></div></div>`;
+    prog = progressIn($("#wprog"), "准备中");
+  } else {
+    $("#result").innerHTML = head + `<div class="aiprog"><span class="st"><span class="dot"></span><span class="dot"></span><span class="dot"></span><b id="ldmsg">筛选中</b></span></div></div>`;
     if (STATIC) {  // 第一次要先在浏览器里启动 Python，显示当前在做什么
       const t0 = Date.now();
       const t = setInterval(() => {
@@ -663,6 +717,7 @@ async function run(opts = {}) {
       }, 300);
     }
   }
+  bindBack();
   try {
     let j;
     if (viaAI) {
@@ -678,8 +733,10 @@ async function run(opts = {}) {
     }
     // 从收藏打开：描述、思路、假设用收藏时存下的（旧收藏没有思路和假设，就留空）
     if (opts.saved) { j.understanding = opts.saved.understanding || j.understanding; j.assumptions = opts.saved.assumptions || []; j.plan = opts.saved.plan || j.plan || ""; }
+    if (body.code && !opts.saved && j.understanding === "手动修改的代码") j.understanding = "";
+    j.title = opts.title || j.title || "";
     state.current = { query, exampleId: body.example_id || null, code: j.code || body.code || null,
-                      understanding: j.understanding, assumptions: j.assumptions || [], plan: j.plan || "", title: opts.title || j.title || null };
+                      understanding: j.understanding, assumptions: j.assumptions || [], plan: j.plan || "", title: j.title || null };
     // 新的一次筛选：版本历史从 v1 开始；记下它是否来自某条收藏
     if (!opts.keepVersions) {
       state.versions = [{ cur: state.current, data: j, start: body.start, end: body.end, change: "" }];
@@ -689,9 +746,27 @@ async function run(opts = {}) {
     render(j);
   } catch (e) {
     const engine = /计算环境/.test(e.message);  // 网页版：浏览器里的 Python 没加载成功，给个重试
-    $("#result").innerHTML = `<div class="err">${esc(e.message)}${engine ? `<div style="margin-top:12px"><button class="secondary" id="retryRun">重试</button></div>` : ""}</div>`;
+    $("#result").innerHTML = `${BACK}<div class="rerr"><p class="wq" style="color:var(--text)">${esc(opts.title || query)}</p><p>没能完成：${esc(e.message)}</p>
+      <div class="ract"><button class="btn2" id="retryRun">再试一次</button><button class="btn2" id="errBack">返回修改条件</button></div></div>`;
+    bindBack();
     $("#retryRun")?.addEventListener("click", () => run(opts));
+    $("#errBack")?.addEventListener("click", goHome);
   } finally { $("#run").disabled = false; }
+}
+
+// 用当前这一版的代码重跑（换时间范围时用），不调 AI，保留标题和说明
+async function rerunCurrent() {
+  const v = state.versions?.[state.vi], cur = state.current; if (!v || !cur?.code) return;
+  $("#tbl")?.classList.add("busy");
+  try {
+    const body = { query: cur.query, market: $("#market").value, start: $("#start").value, end: $("#end").value, code: cur.code };
+    const r = await fetch("/api/screen", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.detail?.message || j.detail || r.statusText);
+    for (const k of ["title", "understanding", "assumptions", "plan", "reasoning", "change", "change_detail"]) j[k] = v.data[k];
+    Object.assign(v, { data: j, start: body.start, end: body.end });
+    render(j);
+  } catch (e) { $("#tbl")?.classList.remove("busy"); showToast("重新筛选失败：" + e.message, null, 4000); }
 }
 
 // 结果摘要行的图标（窄屏只显示图标）
@@ -712,40 +787,66 @@ function render(j) {
   const di = j.default_sort ? state.cols.findIndex((c) => c.kind === "ai" && c.label === j.default_sort.column) : -1;
   state.defaultSort = di >= 0 ? { i: di, dir: j.default_sort.dir === "asc" ? 1 : -1 } : null;
   state.sort = state.defaultSort;
-  const fail = !j.ok;
-  let h = `<div class="sum">`;
-  h += fail ? `<b>筛选失败</b>` : `<b>${j.total} 只</b><span class="meta"><span class="m">${j.seconds} 秒${j.demo ? " · 示例数据" : ""}</span><span class="sorthint" id="sorthint"></span></span>`;
-  h += `<span class="act">${fail ? "" : `<button class="link star" id="fav" aria-pressed="false"></button>`}<button class="link ib" id="tg" aria-expanded="${fail}" aria-label="规则">${IC.rule}<span class="bt">规则</span></button>${fail ? "" : `<button class="link ib" id="csv" aria-label="导出 CSV">${IC.csv}<span class="bt">导出</span></button>`}</span></div>`;
-  if (j.code) h += `<form class="refine" id="refine" autocomplete="off"><input id="refineq" placeholder="在当前结果上修改，例如：排除 ST、市值大于 50 亿" aria-label="修改当前规则"><button id="refinego" aria-label="提交修改" title="提交修改（回车）"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form><div class="refstat" id="refstat" role="status"></div>`;
-  h += `<div id="vers"></div>`;
+  const fail = !j.ok, cur = state.current || {};
+  // 1. 返回 + 标题（AI 起的短标题；没有就用用户的原话）+ 一句话说明
+  const title = cur.title || cur.query || "粘贴的规则代码";
+  let h = BACK + `<h2 class="rtitle">${esc(title)}</h2>`;
+  if (j.understanding) h += `<p class="rdesc">${esc(j.understanding)}</p>`;
+  else if (cur.title && cur.query) h += `<p class="rdesc">${esc(cur.query)}</p>`;
+  // 2. 结果数量 + 市场 + 时间范围（可以直接换，换了用同一条规则重跑，不用再等 AI）
+  const mk = $("#market").selectedOptions[0]?.text || "A股";
+  h += `<div class="rmeta">${fail ? `<span class="cnt" style="color:var(--err)">筛选失败</span>` : `<span class="cnt">找到 ${j.total} 只股票</span>`}
+    <span>${esc(mk)}</span>
+    ${cur.code ? `<label class="opt"><span class="pl">时间</span><span class="select"><select id="rrange" aria-label="时间范围">${[...$("#range").options].map((o) => `<option value="${o.value}"${o.value === $("#range").value ? " selected" : ""}>${o.text}</option>`).join("")}</select></span></label>
+      <span class="dates${$("#range").value === "custom" ? " on" : ""}" id="rdates"><input type="date" id="rstart" value="${$("#start").value}" aria-label="开始日期">到<input type="date" id="rend" value="${$("#end").value}" aria-label="结束日期"></span>` : ""}
+    ${fail ? "" : `<span>用时 ${j.seconds} 秒</span>`}${j.demo ? `<span class="demo" title="还没下载真实行情，结果是随机生成的">示例数据</span>` : ""}</div>`;
+  // 3. 操作：收藏、导出、查看详细说明
+  h += `<div class="ract">${fail ? "" : `<button class="btn2 star" id="fav" aria-pressed="false"></button>`}${fail ? "" : `<button class="btn2" id="csv">${IC.csv}导出表格</button>`}<button class="btn2" id="tg" aria-expanded="${fail}" aria-controls="rule">详细说明<svg class="cv" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>`;
+  // 详细说明：本次修改、思路、注意事项；代码收在最里面（大多数人用不到）
   h += `<div class="rule${fail ? " on" : ""}" id="rule">`;
-  if (j.change) h += `<p class="lbl2" style="margin-top:0">本次修改</p><p>${esc(j.change)}</p>${j.change_detail?.length ? `<ul>${j.change_detail.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}`;
-  if (j.understanding) h += `<p class="lbl2"${j.change ? "" : ' style="margin-top:0"'}>完整规则</p><p>${esc(j.understanding)}</p>`;
-  if (j.plan) h += `<p class="lbl2">思路</p><p>${esc(j.plan)}</p>`;
+  let first = true;
+  const lbl = (t) => { const r = `<p class="lbl2"${first ? ' style="margin-top:0"' : ""}>${t}</p>`; first = false; return r; };
+  if (j.change) h += lbl("这次改了什么") + `<p>${esc(j.change)}</p>${j.change_detail?.length ? `<ul>${j.change_detail.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}`;
+  if (cur.query) h += lbl("你写的条件") + `<p>${esc(cur.query)}</p>`;
+  if (j.plan) h += lbl("怎么算的") + `<p>${esc(j.plan)}</p>`;
+  if (j.assumptions?.length) h += lbl("AI 自己做的假设，不对可以在下面让它改") + `<ul>${j.assumptions.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>`;
   if (j.reasoning) h += `<details class="think"><summary>查看 AI 的思考过程</summary><div class="tx">${esc(j.reasoning)}</div></details>`;
-  if (j.assumptions?.length) h += `<ul>${j.assumptions.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>`;
   if (fail) h += `<p class="err" style="padding:0 0 10px">${esc(j.error)}</p>`;
-  if (j.code) h += `<textarea id="code" spellcheck="false">${esc(j.code)}</textarea><div class="codeacts"><button class="link" id="rerun">运行修改后的代码</button><button class="link" id="copycode">复制代码</button><button class="link fold" id="rulefold" aria-label="收起规则">收起</button></div>`;
-  h += `</div>`;
-  if (!fail) h += `<div class="tw" id="tbl"></div>`;
+  if (j.code) h += `<details class="adv"${fail ? " open" : ""}><summary>高级：查看或修改规则代码</summary><textarea id="code" spellcheck="false">${esc(j.code)}</textarea><div class="codeacts"><button class="link" id="rerun">运行修改后的代码</button><button class="link" id="copycode">复制代码</button></div></details>`;
+  h += `<div class="codeacts" style="margin-top:12px"><button class="link fold" id="rulefold" aria-label="收起详细说明">收起</button></div></div>`;
+  // 4. 想调整：直接告诉 AI
+  if (j.code) h += `<div class="refbox"><label class="rl" for="refineq">想调整条件？直接告诉 AI</label><form class="refine" id="refine" autocomplete="off"><input id="refineq" placeholder="例如：去掉 ST 股票，市值要大于 50 亿"><button id="refinego">修改并重新筛选</button></form><div class="refstat" id="refstat" role="status"></div><div id="vers"></div></div>`;
+  if (!fail) h += `<div class="tblhead"><span class="sorthint" id="sorthint"></span></div><div class="tw" id="tbl"></div>`;
   $("#result").innerHTML = h;
+  bindBack();
 
   $("#tg").onclick = (e) => {
     const on = $("#rule").classList.toggle("on");
     e.currentTarget.setAttribute("aria-expanded", on);
   };
-  if (j.code) $("#rerun").onclick = () => run({ code: $("#code").value });
-  if (j.code) $("#rulefold").onclick = () => {
-    // 和顶部「规则」按钮效果一样；面板很长，收起后把结果顶部拉回视野
+  $("#rulefold").onclick = () => {
     $("#rule").classList.remove("on");
     const tg = $("#tg"); tg.setAttribute("aria-expanded", "false");
-    if (tg.getBoundingClientRect().top < 0) tg.scrollIntoView({ block: "start" });
+    if (tg.getBoundingClientRect().top < 0) tg.scrollIntoView({ block: "center" });
   };
+  if (j.code) $("#rerun").onclick = () => run({ code: $("#code").value, title: cur.title });
   if (j.code) $("#copycode").onclick = (e) => {
     const b = e.currentTarget;
     copyText($("#code").value, () => { b.textContent = "已复制"; setTimeout(() => { b.textContent = "复制代码"; }, 1500); });
   };
   if (j.code) $("#refine").onsubmit = (e) => { e.preventDefault(); refineRun($("#refineq").value.trim()); };
+  // 结果页换时间范围：和首页的选择同步，并用当前规则重跑
+  $("#rrange")?.addEventListener("change", (e) => {
+    $("#range").value = e.target.value; applyRange(); fit($("#range")); saveRange();
+    $("#rdates").classList.toggle("on", e.target.value === "custom");
+    $("#rstart").value = $("#start").value; $("#rend").value = $("#end").value;
+    if (e.target.value !== "custom") rerunCurrent();
+  });
+  for (const id of ["rstart", "rend"]) $("#" + id)?.addEventListener("change", () => {
+    $("#start").value = $("#rstart").value; $("#end").value = $("#rend").value; saveRange();
+    if ($("#start").value && $("#end").value) rerunCurrent();
+  });
+  if ($("#rrange")) fit($("#rrange"));
   drawVersions();
   if (!fail) {
     $("#csv").onclick = exportCSV; $("#fav").onclick = toggleFav;
@@ -835,7 +936,7 @@ async function refineRun(instruction) {
   $("#refineq").disabled = $("#refinego").disabled = true;
   $("#tbl")?.classList.add("busy");
   $("#refstat").className = "refstat";
-  const prog = progressIn($("#refstat"), "准备中");
+  const prog = progressIn($("#refstat"), "AI 正在修改规则");
   try {
     let j;
     try { j = await streamScreen(body, prog.onEvent); }
@@ -846,7 +947,7 @@ async function refineRun(instruction) {
     const newQuery = j.query || cur.query;
     state.current = { query: newQuery, exampleId: null, code: j.code, understanding: j.understanding,
                       assumptions: j.assumptions || [], plan: j.plan || "", title: j.title || null };
-    q.value = newQuery; q.dispatchEvent(new Event("input")); state.exampleId = null;
+    // 不把新条件填回首页的输入框：那样看起来像是还要再点一次「发送」
     state.versions.push({ cur: state.current, data: j, start: body.start, end: body.end, change: j.change || "", ms: Date.now() - t0 });
     state.vi = state.versions.length - 1;
     render(j);  // 内置列按上次的选择保留；AI 列按新代码显示
@@ -863,16 +964,15 @@ function drawVersions() {
   const vs = state.versions || [];
   if (vs.length < 2) { box.innerHTML = ""; return; }
   const v = vs[state.vi];
-  box.innerHTML = `<div class="vbar" aria-label="修改版本"><span class="vs">${vs.map((x, i) =>
-      `${i ? '<span class="ar">→</span>' : ""}<button data-i="${i}"${i === state.vi ? ' aria-current="true"' : ""} title="${esc(x.cur.query)}">v${i + 1} ${x.data.total ?? "?"}${i === vs.length - 1 ? " 只" : ""}</button>`).join("")}</span>
-    ${v.change ? `<span class="change" title="${esc(v.change)}">· ${esc(v.change)}</span>` : ""}</div>`;
+  box.innerHTML = `<div class="vbar" aria-label="修改记录"><span class="vl" title="点一下可以切回之前的结果">修改记录</span><span class="vs">${vs.map((x, i) =>
+      `${i ? '<span class="ar">→</span>' : ""}<button data-i="${i}"${i === state.vi ? ' aria-current="true"' : ""} title="${esc(x.cur.title || x.cur.query)}">${i ? `第 ${i} 次修改` : "最初"} · ${x.data.total ?? "?"} 只</button>`).join("")}</span>
+    ${v.change ? `<span class="change">${state.vi ? `第 ${state.vi} 次修改：` : ""}${esc(v.change)}</span>` : ""}</div>`;
   box.querySelectorAll("button").forEach((b) => b.onclick = () => switchVersion(+b.dataset.i));
 }
 
 async function switchVersion(i) {
   const v = state.versions[i]; if (!v || i === state.vi) return;
   state.vi = i; state.current = v.cur;
-  q.value = v.cur.query; q.dispatchEvent(new Event("input")); state.exampleId = null;
   // 时间范围没变就用缓存的结果；变了就用这个版本的代码重跑（不调 AI）
   if (v.start === $("#start").value && v.end === $("#end").value) { render(v.data); return; }
   $("#tbl")?.classList.add("busy");
@@ -881,10 +981,10 @@ async function switchVersion(i) {
     const r = await fetch("/api/screen", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const j = await r.json();
     if (!r.ok) throw new Error(j.detail?.message || j.detail || r.statusText);
-    j.understanding = v.cur.understanding; j.assumptions = v.cur.assumptions; j.plan = v.data.plan; j.reasoning = v.data.reasoning;
+    for (const k of ["title", "understanding", "assumptions", "plan", "reasoning", "change", "change_detail"]) j[k] = v.data[k];
     Object.assign(v, { data: j, start: body.start, end: body.end });
     render(j);
-  } catch (e) { $("#tbl")?.classList.remove("busy"); alert(e.message); }
+  } catch (e) { $("#tbl")?.classList.remove("busy"); showToast("切换失败：" + e.message, null, 4000); }
 }
 
 // ---------------------------------------------------------------- 返回首页
@@ -895,10 +995,11 @@ function showHome() {
   state.data = null; state.current = null;
   q.focus();
 }
-$("#home").onclick = () => {
+function goHome() {
   if (!document.body.classList.contains("has-result")) return;
   if (history.state?.view === "result") history.back(); else showHome();
-};
+}
+$("#home").onclick = goHome;
 window.addEventListener("popstate", () => { if (document.body.classList.contains("has-result")) showHome(); });
 
 function runExample(e) {
@@ -926,62 +1027,45 @@ const nowISO = () => new Date().toISOString();
 function refreshSavedCount() {
   const n = loadSaved().length;
   $("#savedN").textContent = n ? String(n) : "";
-  const ex = $("#examples"), old = $("#exSaved");
-  if (old) { old.previousSibling?.remove(); old.remove(); }
-  if (n && ex) {
-    const b = document.createElement("button");
-    b.id = "exSaved"; b.textContent = `我的收藏 · ${n}`; b.onclick = () => openLib("saved");
-    ex.append(" · ", b);
-  }
+  $("#mineN").textContent = n ? String(n) : "";
 }
 
 function drawFav() {
   const b = $("#fav"); if (!b) return;
   const hit = findSaved(state.current);
   b.setAttribute("aria-pressed", !!hit);
-  $("#favname")?.remove(); $("#favupd")?.remove();
+  $("#favupd")?.remove();
   const origin = !hit && state.originSaved ? loadSaved().find((x) => x.id === state.originSaved) : null;
-  b.classList.add("ib");
-  b.innerHTML = (hit ? IC.starOn : IC.star) + `<span class="bt">${hit ? "已收藏" : origin ? "另存为新收藏" : "收藏"}</span>`;
-  b.setAttribute("aria-label", hit ? "已收藏，点击取消" : origin ? "另存为新收藏" : "收藏");
-  b.title = hit ? "取消收藏" : "收藏这条规则";
+  b.innerHTML = (hit ? IC.starOn : IC.star) + `<span class="bt">${hit ? "已收藏" : origin ? "另存为新收藏" : "收藏这条规则"}</span>`;
+  b.setAttribute("aria-label", hit ? "已收藏，点击取消收藏" : origin ? "另存为新收藏" : "收藏这条规则");
+  b.title = hit ? `已收藏为「${hit.name}」，再点一次取消。改名字在首页「我的收藏」里` : "收藏后，下次在首页「我的收藏」里一点就能出结果，不用再等 AI";
   if (origin) {
     // 从收藏打开后又修改过：默认另存为新收藏，也可以覆盖原来那条
     const u = document.createElement("button");
-    u.className = "favalt"; u.id = "favupd"; u.textContent = `更新「${origin.name}」`;
+    u.className = "btn2"; u.id = "favupd"; u.textContent = `更新原来的「${origin.name}」`;
     u.title = "用修改后的规则覆盖原来的收藏";
     u.onclick = () => {
       const cur = state.current;
-      storeSaved(loadSaved().map((x) => (x.id === origin.id ? { ...x, query: cur.query, code: cur.code, understanding: cur.understanding, plan: cur.plan || "", assumptions: cur.assumptions || [], columns: currentColPrefs(), last_run_at: nowISO() } : x)));
-      drawFav();
+      storeSaved(loadSaved().map((x) => (x.id === origin.id ? { ...x, name: cur.title || x.name, query: cur.query, code: cur.code, understanding: cur.understanding, plan: cur.plan || "", assumptions: cur.assumptions || [], columns: currentColPrefs(), last_run_at: nowISO() } : x)));
+      drawFav(); showToast(`已更新「${origin.name}」`, null, 2500);
     };
     b.after(u);
-  }
-  if (hit) {
-    const inp = document.createElement("input");
-    inp.className = "favname"; inp.id = "favname"; inp.value = hit.name; inp.setAttribute("aria-label", "收藏名称");
-    const save = () => { const v = inp.value.trim(); if (v && v !== hit.name) renameSaved(hit.id, v); };
-    inp.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); save(); inp.blur(); } if (e.key === "Escape") { inp.value = hit.name; inp.blur(); } };
-    inp.onblur = save;
-    // 输入框宽度跟着名字走，不截断
-    const size = () => { ruler.style.fontSize = "13px"; ruler.textContent = inp.value || " "; inp.style.width = Math.min(ruler.offsetWidth + 10, 320) + "px"; ruler.style.fontSize = "14px"; };
-    inp.addEventListener("input", size);
-    b.before(inp);
-    size();
-    return inp;
   }
 }
 
 function toggleFav() {
   const cur = state.current; if (!cur) return;
   const list = loadSaved(), hit = list.find((s) => sameRule(s, cur));
-  if (hit) { storeSaved(list.filter((s) => s !== hit)); drawFav(); return; }
-  const t = nowISO();
-  list.push({ id: Date.now().toString(36), name: (cur.title || cur.query).slice(0, 16) || "未命名规则", query: cur.query,
-              market: $("#market").value, understanding: cur.understanding, plan: cur.plan || "", assumptions: cur.assumptions || [], code: cur.code, columns: currentColPrefs(), created_at: t, last_run_at: t });
-  storeSaved(list);
-  const inp = drawFav();
-  inp?.focus(); inp?.select();
+  if (hit) {
+    storeSaved(list.filter((s) => s !== hit)); drawFav();
+    showToast("已取消收藏", () => { storeSaved([...loadSaved(), hit]); drawFav(); }, 4000);
+    return;
+  }
+  const t = nowISO(), item = { id: Date.now().toString(36), name: (cur.title || cur.query).slice(0, 16) || "未命名规则", query: cur.query,
+              market: $("#market").value, understanding: cur.understanding, plan: cur.plan || "", assumptions: cur.assumptions || [], code: cur.code, columns: currentColPrefs(), created_at: t, last_run_at: t };
+  storeSaved([...list, item]);
+  drawFav();
+  showToast(`已收藏「${item.name}」，在首页「我的收藏」里能找到`, () => { storeSaved(loadSaved().filter((x) => x.id !== item.id)); drawFav(); }, 5000);
 }
 
 function renameSaved(id, name) {
@@ -1121,7 +1205,7 @@ $("#libBtn").onclick = (e) => { e.stopPropagation(); libOpen() ? closeLib() : op
 $("#tabSaved").onclick = () => { libTab = "saved"; drawLib(); $("#libq").focus(); };
 $("#tabEx").onclick = () => { libTab = "examples"; drawLib(); $("#libq").focus(); };
 $("#libq").oninput = () => { libActive = 0; drawLib(); };
-document.addEventListener("click", (e) => { if (libOpen() && !e.target.closest("#libpop") && !e.target.closest("#libBtn") && !e.target.closest("#exSaved")) closeLib(); });
+document.addEventListener("click", (e) => { if (libOpen() && !e.target.closest("#libpop") && !e.target.closest("#libBtn")) closeLib(); });
 $("#libpop").addEventListener("keydown", (e) => {
   if (e.target.classList.contains("rn")) return;  // 正在重命名
   if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -1160,7 +1244,7 @@ function drawLib() {
   }
   if (libActive >= libItems.length) libActive = 0;
   if (!libItems.length) {
-    ul.innerHTML = `<li class="libempty">${kw ? "没有匹配的规则" : libTab === "saved" ? "还没有收藏。筛选后点结果上方的 ☆ 就能存下来；以前导出过的，点右下角「导入」。" : "没有示例"}</li>`;
+    ul.innerHTML = `<li class="libempty">${kw ? "没有匹配的规则" : libTab === "saved" ? "还没有收藏。筛选出结果后，点「收藏这条规则」就能存下来，下次一点就出结果。以前导出过的，点右下角「导入」。" : "没有示例"}</li>`;
     return;
   }
   ul.innerHTML = libItems.map((it, i) => `<li class="item" role="option" data-i="${i}">
@@ -1402,9 +1486,9 @@ function drawTable() {
     const d = state.defaultSort, isDefault = !state.sort || (d && state.sort.i === d.i && state.sort.dir === d.dir);
     if (state.sort) {
       const name = cols[state.sort.i].label;
-      hint.innerHTML = `· 按 ${esc(name)} ${state.sort.dir < 0 ? "降序" : "升序"}${isDefault ? "（规则默认）" : `<button id="sortreset">恢复默认</button>`}`;
+      hint.innerHTML = `按「${esc(name)}」${state.sort.dir < 0 ? "从高到低" : "从低到高"}排${isDefault ? "（规则默认）" : `<button id="sortreset">恢复默认</button>`}`;
       $("#sortreset")?.addEventListener("click", () => { state.sort = d; drawTable(); });
-    } else hint.textContent = "· 按规则排序";
+    } else hint.textContent = "按规则的顺序排";
   }
 }
 
@@ -1498,12 +1582,16 @@ $("#dclose").onclick = () => closeDrawer();
 $("#aiclose").onclick = () => closeDrawer();
 $("#scrim").onclick = () => closeDrawer();
 document.addEventListener("keydown", (e) => {
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); libOpen() ? closeLib() : openLib(); return; }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+    e.preventDefault();
+    if (document.body.classList.contains("has-result")) { goHome(); setTimeout(() => openLib(), 50); return; }
+    libOpen() ? closeLib() : openLib(); return;
+  }
   if (e.key !== "Escape") return;
   if (libOpen()) { closeLib(); $("#libBtn").focus(); return; }
   if (openPanel) { closeDrawer(); return; }
-  if (e.target.matches?.(".favname, .rn")) return;
-  if (document.body.classList.contains("has-result")) $("#home").click();  // Esc 回首页
+  if (e.target.matches?.(".favname, .rn, input, textarea")) return;  // 在输入框里按 Esc 不跳走，免得打的字白费
+  if (document.body.classList.contains("has-result")) goHome();  // Esc 回首页
 });
 
 async function pollData() {
