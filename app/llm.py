@@ -181,7 +181,12 @@ def generate_and_run(query: str, market: str, start: str, end: str, max_fixes: i
         attempts += 1
         if i:
             say({"type": "status", "stage": "fixing", "attempt": i})
+        prev = plan
         plan, raw = ask(use_fix=i > 0)
+        if i and refine:  # 修代码的回答常常只改 code，没带 query/change：沿用上一版，免得规则文字退回成修改前的
+            for k in ("query", "understanding", "change", "change_detail"):
+                if not plan.get(k) and prev.get(k):
+                    plan[k] = prev[k]
         # 护栏：修改时如果新代码和原代码几乎不像、又没说明是按新规则重写，就要求它在原代码上最小修改再来一次
         if refine and not rewrote_retry and _rewrote(refine.get("base_code", ""), plan["code"], plan.get("change", "")):
             rewrote_retry = True

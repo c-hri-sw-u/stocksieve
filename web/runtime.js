@@ -447,6 +447,9 @@
       attempts++;
       if (i) emit({ type: "status", stage: "fixing", attempt: i });
       let { p, raw } = await ask(i > 0);
+      if (i && req.refine) {  // 修代码的回答常常只改 code，没带 query/change：沿用上一版
+        for (const k of ["query", "understanding", "change", "change_detail"]) if (!(p[k] && p[k].length) && plan[k] && plan[k].length) p[k] = plan[k];
+      }
       if (req.refine && !rewroteRetry && await py("rewrote", req.refine.base_code || "", p.code, p.change || "")) {
         rewroteRetry = true; attempts++;
         messages.push({ role: "assistant", content: raw }, { role: "user", content: await call("get", ["REWRITE_RETRY"]) });
