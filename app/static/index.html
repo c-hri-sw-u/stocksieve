@@ -72,22 +72,22 @@
   @media (max-width: 520px) { .go { width: 100%; justify-content: center; margin-left: 0; } }
 
   /* 首页输入框下面：收藏和示例两列安静的列表，和输入框同宽对齐 */
-  .quick { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px 32px; margin-top: 36px; }
+  .quick { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px 16px; margin-top: 32px; }
   .quick.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .quick:not(.two) { width: 100%; max-width: 340px; margin-left: auto; margin-right: auto; }
   @media (max-width: 600px) { .quick.two { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
   .qcol[hidden] { display: none; }
-  .qh { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 0 6px; padding: 0 12px; font-size: 13px; font-weight: 500; color: var(--muted); }
+  .qh { display: flex; align-items: baseline; justify-content: flex-start; gap: 12px; margin: 0 0 6px; padding: 0 20px; font-size: 13px; font-weight: 500; color: var(--muted); }
   .qh .qall { background: none; border: none; padding: 0; font-size: 13px; color: var(--muted); }
   .qh .qall:hover { color: var(--text); }
   .qlist { list-style: none; margin: 0; padding: 0; }
-  .qlist button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: none; border: none; border-radius: 10px; padding: 9px 12px; font-size: 15px; color: var(--text); }
+  .qlist button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: none; border: none; border-radius: 12px; padding: 9px 20px; font-size: 15px; color: var(--text); }
   .qlist button:hover, .qlist button:focus-visible { background: var(--hover); }
   .qlist .qt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .qlist .qa { flex: none; color: var(--muted); opacity: 0; font-size: 13px; transition: opacity .15s; }
   .qlist button:hover .qa, .qlist button:focus-visible .qa { opacity: 1; }
   @media (hover: none) { .qlist .qa { opacity: .6; } }
-  .mine { margin-top: 28px; text-align: center; font-size: 14px; color: var(--muted); display: flex; justify-content: center; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .mine .mlink { padding-left: 0; padding-right: 0; }
+  .mine { margin-top: 24px; padding: 0 20px; text-align: left; font-size: 14px; color: var(--muted); display: flex; justify-content: flex-start; align-items: center; gap: 6px; flex-wrap: wrap; }
   .mlink { background: none; border: none; color: var(--muted); padding: 6px 8px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
   .mlink:hover, .mlink[aria-expanded="true"] { color: var(--text); background: var(--hover); }
   .favtop { color: var(--text); font-weight: 600; }
@@ -1162,7 +1162,7 @@ function refreshSavedCount() {
   $("#quick").classList.toggle("two", !!n);
   if (!n) { box.innerHTML = ""; return; }
   const list = loadSaved().slice(0, 3);
-  box.innerHTML = `<h3 class="qh"><span>我的收藏 · 点一下直接出结果</span><button class="qall" id="savedAll">${n > list.length ? `全部 ${n} 条` : "管理"}</button></h3>
+  box.innerHTML = `<h3 class="qh"><span>我的收藏 · 点一下直接出结果</span><button class="qall" id="savedAll">${n > list.length ? `查看全部 ${n} 条 →` : "管理 →"}</button></h3>
     <ul class="qlist">${list.map((x, k) => `<li><button data-k="${k}" title="${esc(x.query)}"><span class="qt">${esc(x.name)}${x.query.length > x.name.length && x.query.startsWith(x.name) ? "…" : ""}</span><span class="qa">打开 →</span></button></li>`).join("")}</ul>`;
   box.querySelectorAll("button[data-k]").forEach((b) => b.onclick = () => runSaved(list[+b.dataset.k]));
   $("#savedAll").onclick = (e) => { e.stopPropagation(); openLib("saved"); };
