@@ -332,7 +332,7 @@
   .rhead .lbl { margin: 0; }
   .rspan { font-size: 13px; font-variant-numeric: tabular-nums; }
   .track { position: relative; height: 44px; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
-  .rail, .seg { position: absolute; top: 18px; height: 8px; }
+  .rail, .track .seg { position: absolute; top: 18px; height: 8px; }
   .rail { left: 0; right: 0; border-radius: 4px; background: var(--line); }
   .seg.cov { background: var(--text); border-radius: 0 4px 4px 0; }
   .seg.add { background: repeating-linear-gradient(135deg, var(--muted) 0 3px, transparent 3px 6px); border-radius: 4px 0 0 4px; overflow: hidden; }
@@ -438,6 +438,33 @@
   .favalt { background: none; border: none; color: var(--muted); font-size: 13px; text-decoration: underline; text-decoration-color: var(--box); text-underline-offset: 3px; padding: 4px 6px; }
   .favalt:hover { color: var(--text); }
 
+  /* 收藏面板（右侧滑出，和顶栏「我的收藏」同一边） */
+  .libdrawer { width: 440px; }
+  .libtop { padding: 0 24px 8px; }
+  .libdrawer .libtabs { position: static; height: auto; display: flex; width: 100%; }
+  .libdrawer .libtabs button { flex: 1; padding: 8px 0; font-size: 15px; }
+  .libdrawer .libtabs button[aria-selected="true"] { background: var(--text); color: var(--bg); font-weight: 600; }
+  .libdrawer .libtabs .n { margin-left: 6px; font-variant-numeric: tabular-nums; opacity: .7; }
+  .libdrawer .libsearch { display: block; width: 100%; margin: 12px 0 0; height: 40px; border: 1px solid var(--box); border-radius: 10px; padding: 0 12px; font-size: 15px; background: transparent; }
+  .libdrawer .libsearch:focus { outline: none; border-color: var(--muted); }
+  .libhint { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+  .libdrawer .items { flex: 1; max-height: none; padding: 4px 16px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+  .libdrawer .item { display: block; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+  .libdrawer .item.active, .libdrawer .item:hover { background: var(--hover); border-color: var(--box); }
+  .libdrawer .item .pick { display: block; width: 100%; padding: 12px 14px 4px; }
+  .libdrawer .item .t { font-size: 16px; font-weight: 600; white-space: normal; }
+  .libdrawer .item .d { font-size: 14px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; margin-top: 2px; line-height: 1.5; }
+  .libdrawer .item.ex .pick { padding-bottom: 12px; }
+  .libdrawer .item .ops { opacity: 1; display: flex; gap: 4px; padding: 0 8px 8px 8px; }
+  .libdrawer .item .ops .ghost { font-size: 13px; padding: 4px 8px; gap: 4px; align-items: center; }
+  .libdrawer .item .ops .op-del:hover { color: var(--err); }
+  .libdrawer .item input.rn { display: block; width: calc(100% - 20px); margin: 10px; font-size: 16px; height: 40px; }
+  .libdrawer .libempty { font-size: 14px; padding: 24px 8px; line-height: 1.7; }
+  .libdrawer .libfoot { border-top: 1px solid var(--line); padding: 14px 24px 18px; display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+  .libdrawer .libfoot[hidden] { display: none; }
+  .libdrawer .libio { margin: 0; display: flex; gap: 8px; }
+  .libdrawer .libio .secondary { flex: 1; }
+  .libdrawer .libkey { font-size: 13px; color: var(--muted); }
   /* 规则库 */
   .box { position: relative; }
   .libbtn { border: none; background: transparent; color: var(--muted); width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; margin-left: auto; flex: none; }
@@ -536,20 +563,6 @@
         <div class="row2"><span class="err2" id="pasteErr" role="status"></span><button class="secondary" id="pasteCancel">取消</button><button class="primary" id="pasteRun">运行</button></div>
       </div>
     </div>
-  <div class="pop" id="libpop" role="dialog" aria-label="规则库">
-      <div class="pophead" role="tablist">
-        <button class="tab" role="tab" id="tabSaved">收藏<span class="n" id="savedN"></span></button>
-        <button class="tab" role="tab" id="tabEx">示例</button>
-        <input class="libsearch" id="libq" type="search" placeholder="搜索" aria-label="搜索规则">
-      </div>
-      <ul class="items" id="libList" role="listbox"></ul>
-      <div class="libfoot" id="libfoot">
-        <label class="libkey"><input type="checkbox" id="expKey"> 同时导出 API key</label>
-        <span class="libwarn" id="expWarn" hidden>文件里的 key 是明文，别分享给别人</span>
-        <span class="libio"><button class="ghost" id="expBtn" title="把收藏的规则存成一个文件">导出</button><button class="ghost" id="impBtn" title="从导出的文件恢复收藏">导入</button></span>
-        <input type="file" id="impFile" accept=".json,application/json" hidden>
-      </div>
-    </div>
   </div>
   <p class="kbd">按回车开始 · Shift + 回车换行</p>
   <div class="saved" id="savedBox" hidden></div>
@@ -563,6 +576,29 @@
 <div class="colpop" id="colpop" role="dialog" aria-label="选择显示的列"></div>
 <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastUndo">撤销</button></div>
 <div class="scrim" id="scrim"></div>
+<aside class="drawer libdrawer" id="libpop" role="dialog" aria-modal="true" aria-labelledby="libtitle">
+  <div class="dh">
+    <h2 id="libtitle">我的收藏</h2>
+    <button class="ghost" id="libclose" aria-label="关闭">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="libtop">
+    <div class="seg libtabs" role="tablist">
+      <button role="tab" id="tabSaved">我收藏的<span class="n" id="savedN"></span></button>
+      <button role="tab" id="tabEx">示例规则</button>
+    </div>
+    <input class="libsearch" id="libq" type="search" placeholder="搜索名字或条件" aria-label="搜索规则">
+    <p class="libhint" id="libhint">点一下直接出结果，不用再等 AI</p>
+  </div>
+  <ul class="items" id="libList" role="listbox"></ul>
+  <div class="libfoot" id="libfoot">
+    <span class="libio"><button class="secondary" id="expBtn" title="把收藏的规则存成一个文件，换电脑或浏览器时用">导出到文件</button><button class="secondary" id="impBtn" title="从导出的文件恢复收藏">从文件导入</button></span>
+    <label class="libkey"><input type="checkbox" id="expKey"> 导出时带上 API key</label>
+    <span class="libwarn" id="expWarn" hidden>文件里的 key 是明文，别分享给别人</span>
+    <input type="file" id="impFile" accept=".json,application/json" hidden>
+  </div>
+</aside>
 <aside class="drawer" id="aidrawer" role="dialog" aria-modal="true" aria-labelledby="aititle">
   <div class="dh">
     <h2 id="aititle">AI 设置</h2>
@@ -1255,24 +1291,23 @@ function openLib(tab) {
   if (typeof closePaste === "function") closePaste();
   libTab = tab || (loadSaved().length ? "saved" : "examples");
   $("#libq").value = "";
-  $("#libpop").classList.add("open");
+  openDrawer("libpop");
   $("#libBtn").setAttribute("aria-expanded", "true");
   drawLib();
   $("#libq").focus();
 }
 function closeLib() {
-  $("#libpop").classList.remove("open");
+  if (openPanel?.id === "libpop") closeDrawer();
   $("#libBtn").setAttribute("aria-expanded", "false");
 }
+$("#libclose").onclick = () => closeLib();
 $("#libBtn").onclick = (e) => {
   e.stopPropagation();
-  if (document.body.classList.contains("has-result")) { goHome(); setTimeout(() => openLib("saved"), 50); return; }
   libOpen() ? closeLib() : openLib("saved");
 };
 $("#tabSaved").onclick = () => { libTab = "saved"; drawLib(); $("#libq").focus(); };
 $("#tabEx").onclick = () => { libTab = "examples"; drawLib(); $("#libq").focus(); };
 $("#libq").oninput = () => { libActive = 0; drawLib(); };
-document.addEventListener("click", (e) => { if (libOpen() && !e.target.closest("#libpop") && !e.target.closest("#libBtn") && !e.target.closest("#savedAll")) closeLib(); });
 $("#libpop").addEventListener("keydown", (e) => {
   if (e.target.classList.contains("rn")) return;  // 正在重命名
   if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -1299,6 +1334,7 @@ const ICON_DEL = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" st
 
 function drawLib() {
   $("#libfoot").hidden = libTab !== "saved";
+  $("#libhint").textContent = libTab === "saved" ? "点一下直接出结果，不用再等 AI" : "点一下用这条示例试试，不需要 API Key";
   $("#tabSaved").setAttribute("aria-selected", libTab === "saved");
   $("#tabEx").setAttribute("aria-selected", libTab === "examples");
   const kw = $("#libq").value.trim().toLowerCase();
@@ -1311,12 +1347,12 @@ function drawLib() {
   }
   if (libActive >= libItems.length) libActive = 0;
   if (!libItems.length) {
-    ul.innerHTML = `<li class="libempty">${kw ? "没有匹配的规则" : libTab === "saved" ? "还没有收藏。筛选出结果后，点「收藏这条规则」就能存下来，下次一点就出结果。以前导出过的，点右下角「导入」。" : "没有示例"}</li>`;
+    ul.innerHTML = `<li class="libempty">${kw ? "没有匹配的规则" : libTab === "saved" ? "还没有收藏。<br>筛选出结果后，点「收藏这条规则」就能存在这里，下次一点就出结果。<br>以前导出过文件的，点下面的「从文件导入」。" : "没有示例"}</li>`;
     return;
   }
-  ul.innerHTML = libItems.map((it, i) => `<li class="item" role="option" data-i="${i}">
+  ul.innerHTML = libItems.map((it, i) => `<li class="item${it.saved ? "" : " ex"}" role="option" data-i="${i}">
       <button class="pick" tabindex="-1"><span class="t">${esc(it.name)}</span><span class="d">${esc(it.query)}</span></button>
-      ${it.saved ? `<span class="ops"><button class="ghost op-rn" aria-label="重命名" title="重命名">${ICON_EDIT}</button><button class="ghost op-del" aria-label="删除" title="删除">${ICON_DEL}</button></span>` : ""}
+      ${it.saved ? `<span class="ops"><button class="ghost op-rn" aria-label="改名">${ICON_EDIT}改名</button><button class="ghost op-del" aria-label="删除">${ICON_DEL}删除</button></span>` : ""}
     </li>`).join("");
   ul.querySelectorAll(".item").forEach((li) => {
     const it = libItems[+li.dataset.i];
@@ -1655,6 +1691,7 @@ function closeDrawer(restore = true) {
   openPanel.classList.remove("open");
   document.body.classList.remove("drawer-open");
   $("#dataBtn").setAttribute("aria-expanded", "false");
+  $("#libBtn").setAttribute("aria-expanded", "false");
   openPanel = null;
   if (restore) lastFocus?.focus?.();
 }
@@ -1665,7 +1702,6 @@ $("#scrim").onclick = () => closeDrawer();
 document.addEventListener("keydown", (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
     e.preventDefault();
-    if (document.body.classList.contains("has-result")) { goHome(); setTimeout(() => openLib(), 50); return; }
     libOpen() ? closeLib() : openLib(); return;
   }
   if (e.key !== "Escape") return;
@@ -2073,7 +2109,7 @@ function openAI(needKey = false) {
 function showHomeIfEmpty() { if (!state.data) { document.body.classList.remove("has-result"); $("#result").innerHTML = ""; } }
 
 $("#aiBtn").onclick = () => openAI(false);
-document.querySelectorAll(".seg button").forEach((b) => b.onclick = () => {
+document.querySelectorAll("#pvDeepseek, #pvOpenrouter").forEach((b) => b.onclick = () => {
   // 切换前先暂存当前输入，避免丢失
   ai.keys[ai.provider] = $("#aikey").value.trim() || ai.keys[ai.provider] || "";
   ai.provider = b.dataset.p; saveAI(); drawAI(); drawAIDot();
