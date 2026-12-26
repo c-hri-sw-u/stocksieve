@@ -183,8 +183,8 @@ def generate_and_run(query: str, market: str, start: str, end: str, max_fixes: i
             say({"type": "status", "stage": "fixing", "attempt": i})
         prev = plan
         plan, raw = ask(use_fix=i > 0)
-        if i and refine:  # 修代码的回答常常只改 code，没带 query/change：沿用上一版，免得规则文字退回成修改前的
-            for k in ("query", "understanding", "change", "change_detail"):
+        if i:  # 修代码的回答常常只改 code，没带 query/title 等：沿用上一版，免得规则文字退回成修改前的
+            for k in ("query", "title", "understanding", "change", "change_detail"):
                 if not plan.get(k) and prev.get(k):
                     plan[k] = prev[k]
         # 护栏：修改时如果新代码和原代码几乎不像、又没说明是按新规则重写，就要求它在原代码上最小修改再来一次
@@ -212,6 +212,7 @@ def generate_and_run(query: str, market: str, start: str, end: str, max_fixes: i
         **result,
         "plan": plan.get("plan", ""),
         "reasoning": "\n\n".join(thoughts)[-20000:],
+        "title": (plan.get("title") or "").strip()[:16],
         "understanding": plan.get("understanding", ""),
         "assumptions": plan.get("assumptions", []),
         "query": (plan.get("query") or "").strip() if refine else query,

@@ -677,7 +677,7 @@ async function run(opts = {}) {
     }
     if (opts.saved) { j.understanding = opts.saved.understanding || j.understanding; j.assumptions = opts.saved.assumptions || []; }
     state.current = { query, exampleId: body.example_id || null, code: j.code || body.code || null,
-                      understanding: j.understanding, assumptions: j.assumptions || [], title: opts.title || null };
+                      understanding: j.understanding, assumptions: j.assumptions || [], title: opts.title || j.title || null };
     // 新的一次筛选：版本历史从 v1 开始；记下它是否来自某条收藏
     if (!opts.keepVersions) {
       state.versions = [{ cur: state.current, data: j, start: body.start, end: body.end, change: "" }];
@@ -837,7 +837,7 @@ async function refineRun(instruction) {
     } finally { prog.stop(); }
     const newQuery = j.query || cur.query;
     state.current = { query: newQuery, exampleId: null, code: j.code, understanding: j.understanding,
-                      assumptions: j.assumptions || [], title: null };
+                      assumptions: j.assumptions || [], title: j.title || null };
     q.value = newQuery; q.dispatchEvent(new Event("input")); state.exampleId = null;
     state.versions.push({ cur: state.current, data: j, start: body.start, end: body.end, change: j.change || "", ms: Date.now() - t0 });
     state.vi = state.versions.length - 1;

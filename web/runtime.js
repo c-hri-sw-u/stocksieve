@@ -447,8 +447,8 @@
       attempts++;
       if (i) emit({ type: "status", stage: "fixing", attempt: i });
       let { p, raw } = await ask(i > 0);
-      if (i && req.refine) {  // 修代码的回答常常只改 code，没带 query/change：沿用上一版
-        for (const k of ["query", "understanding", "change", "change_detail"]) if (!(p[k] && p[k].length) && plan[k] && plan[k].length) p[k] = plan[k];
+      if (i) {  // 修代码的回答常常只改 code，没带 query/title 等：沿用上一版
+        for (const k of ["query", "title", "understanding", "change", "change_detail"]) if (!(p[k] && p[k].length) && plan[k] && plan[k].length) p[k] = plan[k];
       }
       if (req.refine && !rewroteRetry && await py("rewrote", req.refine.base_code || "", p.code, p.change || "")) {
         rewroteRetry = true; attempts++;
@@ -466,7 +466,7 @@
     }
     return {
       ...result, plan: plan.plan || "", reasoning: thoughts.join("\n\n").slice(-20000),
-      understanding: plan.understanding || "", assumptions: plan.assumptions || [],
+      title: String(plan.title || "").trim().slice(0, 16), understanding: plan.understanding || "", assumptions: plan.assumptions || [],
       query: req.refine ? (plan.query || "").trim() : req.query, change: req.refine ? (plan.change || "").trim() : "",
       change_detail: req.refine ? (plan.change_detail || []).slice(0, 3).map(String) : [],
       code: plan.code || "", attempts, seconds: +((performance.now() - t0) / 1000).toFixed(1), source: "ai",
