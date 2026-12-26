@@ -1446,7 +1446,7 @@ function drawTable() {
     const c = cols[i];
     const s = state.sort?.i === i ? state.sort.dir : 0;
     const aria = s > 0 ? "ascending" : s < 0 ? "descending" : "none";
-    const icon = s ? (numCol[i] ? (s < 0 ? "↓ 高→低" : "↑ 低→高") : (s < 0 ? "↓ 倒序" : "↑ 正序")) : "↕";
+    const icon = s > 0 ? "↑ 升序" : s < 0 ? "↓ 降序" : "↕";
     const x = c.kind === "fixed" ? "" : `<button class="hide" data-k="${esc(c.key)}" aria-label="隐藏${esc(c.label)}列" title="隐藏这一列"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
     h += `<th class="${numCol[i] ? "num" : ""}${fx(c)}${x ? " cx" : ""}${c.key === "name" ? " nm" : ""}" aria-sort="${aria}"><span class="thx"><button class="sb" data-i="${i}" title="按${esc(c.label)}排序">${esc(c.label)}<i aria-hidden="true">${icon}</i></button>${x}</span></th>`;
   }
@@ -1524,7 +1524,7 @@ function drawTable() {
   if (hint) {
     const d = state.defaultSort, cur = state.sort;
     const isDefault = !cur || (d && cur.i === d.i && cur.dir === d.dir);
-    const words = (i) => (numCol[i] ? ["从高到低", "从低到高"] : ["倒序", "正序"]);
+    const words = () => ["降序", "升序"];
     const optsHTML = (d ? "" : `<option value="">规则原来的顺序</option>`) +
       order.map((i) => `<option value="${i}"${cur?.i === i ? " selected" : ""}>${esc(cols[i].label)}</option>`).join("");
     const w = cur ? words(cur.i) : null;
