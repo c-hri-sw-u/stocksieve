@@ -87,7 +87,11 @@
   /* 结果页头部：返回 → 标题 → 一句话说明 → 数量和时间 → 操作 */
   .rback { background: none; border: none; color: var(--muted); font-size: 15px; padding: 6px 10px 6px 4px; margin-left: -4px; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px; }
   .rback:hover { color: var(--text); background: var(--hover); }
-  .rtitle { font-size: 26px; font-weight: 700; margin: 10px 0 6px; letter-spacing: -.01em; line-height: 1.35; }
+  .rthead { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 10px 0 6px; }
+  .rtitle { font-size: 26px; font-weight: 700; margin: 0; letter-spacing: -.01em; line-height: 1.35; }
+  .rename { border: 1px solid var(--box); background: none; color: var(--muted); border-radius: 8px; height: 32px; padding: 0 10px; font-size: 14px; display: inline-flex; align-items: center; gap: 5px; }
+  .rename:hover { color: var(--text); border-color: var(--muted); background: var(--hover); }
+  .rtitlein { flex: 0 1 560px; min-width: 0; font-size: 24px; font-weight: 700; height: 48px; padding: 0 12px; border: 1px solid var(--muted); border-radius: 10px; background: var(--bg); outline: none; }
   .rdesc { margin: 0 0 14px; font-size: 16px; line-height: 1.7; max-width: 820px; }
   .rq { margin: 0 0 14px; font-size: 14px; color: var(--muted); }
   .rmeta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; font-size: 15px; color: var(--muted); }
@@ -763,6 +767,30 @@ async function run(opts = {}) {
   } finally { $("#run").disabled = false; }
 }
 
+// 结果页改标题：标题就是收藏名，已经收藏的话一起改
+function startRename() {
+  const h = $("#rtitle"), btn = $("#rename"); if (!h || $("#rtitleIn")) return;
+  const old = state.current?.title || h.textContent;
+  const inp = document.createElement("input");
+  inp.id = "rtitleIn"; inp.className = "rtitlein"; inp.value = old; inp.maxLength = 30; inp.setAttribute("aria-label", "新名字");
+  const ok = document.createElement("button"); ok.className = "btn2"; ok.textContent = "保存";
+  const no = document.createElement("button"); no.className = "btn2"; no.textContent = "取消";
+  h.replaceWith(inp); btn.replaceWith(ok); ok.after(no);
+  inp.focus(); inp.select();
+  const done = (save) => {
+    const v = inp.value.trim();
+    if (save && v && v !== old) {
+      state.current.title = v;
+      const vv = state.versions?.[state.vi]; if (vv) { vv.cur.title = v; vv.data.title = v; }
+      const hit = findSaved(state.current); if (hit) renameSaved(hit.id, v);
+      showToast(hit ? "名字改好了，收藏里也一起改了" : "名字改好了", null, 2500);
+    }
+    render(state.data);
+  };
+  ok.onclick = () => done(true); no.onclick = () => done(false);
+  inp.onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); done(true); } if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); done(false); } };
+}
+
 // 用当前这一版的代码重跑（换时间范围时用），不调 AI，保留标题和说明
 async function rerunCurrent() {
   const v = state.versions?.[state.vi], cur = state.current; if (!v || !cur?.code) return;
@@ -799,7 +827,7 @@ function render(j) {
   const fail = !j.ok, cur = state.current || {};
   // 1. 返回 + 标题（AI 起的短标题；没有就用用户的原话）+ 一句话说明
   const title = cur.title || cur.query || "粘贴的规则代码";
-  let h = BACK + `<h2 class="rtitle">${esc(title)}</h2>`;
+  let h = BACK + `<div class="rthead"><h2 class="rtitle" id="rtitle">${esc(title)}</h2>${fail ? "" : `<button class="rename" id="rename" title="给这条规则改个好记的名字">${ICON_EDIT}改名</button>`}</div>`;
   if (j.understanding) h += `<p class="rdesc">${esc(j.understanding)}</p>`;
   else if (cur.title && cur.query) h += `<p class="rdesc">${esc(cur.query)}</p>`;
   // 2. 结果数量 + 市场 + 时间范围（可以直接换，换了用同一条规则重跑，不用再等 AI）
@@ -828,6 +856,7 @@ function render(j) {
   if (!fail) h += `<div class="tblhead"><span class="sorthint" id="sorthint"></span></div><div class="tw" id="tbl"></div>`;
   $("#result").innerHTML = h;
   bindBack();
+  $("#rename")?.addEventListener("click", startRename);
 
   $("#tg").onclick = (e) => {
     const on = $("#rule").classList.toggle("on");
