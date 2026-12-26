@@ -221,13 +221,14 @@
   :root { --ic-copy: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linejoin='round'%3E%3Crect x='9' y='9' width='12' height='12' rx='2'/%3E%3Cpath d='M5 15V5a2 2 0 0 1 2-2h8'/%3E%3C/svg%3E");
           --ic-ok: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
   /* 名称格：在看盘软件打开（↗ 和菜单箭头浮在格子右侧，不占位；鼠标移到这一行才显示） */
-  th.nm, td.nm { padding-right: 62px; }
-  .opn, .opm { position: absolute; top: 50%; transform: translateY(-50%); border: none; background: none; padding: 3px; border-radius: 5px; color: var(--muted); opacity: 0; display: grid; place-items: center; }
-  .opn { left: calc(100% + 21px); } .opm { left: calc(100% + 39px); padding: 3px 2px; }
-  tr:hover .opn, tr:hover .opm, .opn:focus-visible, .opm:focus-visible { opacity: 1; }
-  .opn:hover, .opm:hover { color: var(--text); background: var(--hover); }
-  td .opn { opacity: .3; }
-  @media (hover: none) { .opn, .opm { opacity: .5; } }
+  /* 「看行情」分体按钮：左边直接打开默认网站，右边 ▾ 选网站。够大、一直看得见，鼠标移到这一行时更明显 */
+  th.nm, td.nm { padding-right: 132px; }
+  .opn, .opm { position: absolute; top: 50%; transform: translateY(-50%); height: 30px; border: 1px solid var(--box); background: var(--bg); color: var(--muted); display: inline-flex; align-items: center; justify-content: center; font-size: 14px; opacity: .7; }
+  .opn { right: 41px; gap: 4px; padding: 0 8px 0 10px; border-radius: 8px 0 0 8px; white-space: nowrap; }
+  .opm { right: 12px; width: 30px; border-radius: 0 8px 8px 0; }
+  tr:hover .opn, tr:hover .opm, .opn:focus-visible, .opm:focus-visible { opacity: 1; color: var(--text); border-color: var(--muted); }
+  .opn:hover, .opm:hover { background: var(--hover); }
+  @media (hover: none) { .opn, .opm { opacity: 1; } }
   .openmenu { position: fixed; z-index: 40; min-width: 160px; background: var(--bg); border: 1px solid var(--box); border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.14); padding: 4px; display: none; }
   [data-theme="dark"] .openmenu { box-shadow: 0 10px 28px rgba(0,0,0,.6); }
   .openmenu.on { display: block; }
@@ -1425,8 +1426,8 @@ function drawTable() {
         txt = Math.abs(v) >= 1000 ? v.toLocaleString("zh-CN", { maximumFractionDigits: 0 }) : String(+v.toFixed(2));
         if (signed[i] && v) cls += v > 0 ? " up" : " down";
       }
-      const open = c.key === "name" ? `<button class="opn" data-code="${esc(r[0])}" aria-label="在${OPEN[openDefault()].name}打开${esc(txt ?? "")}">${IC.ext}</button><button class="opm" data-code="${esc(r[0])}" aria-label="选择打开方式" aria-haspopup="menu">${IC.caret}</button>` : "";
-      h += `<td class="${cls}${c.key === "name" ? " nm" : ""}">${cls.includes(" cp") ? `<span class="cpt">${esc(txt ?? "")}${open}</span>` : esc(txt === "" || txt == null ? "—" : txt)}</td>`;
+      const open = c.key === "name" ? `<button class="opn" data-code="${esc(r[0])}" aria-label="在${OPEN[openDefault()].name}看${esc(txt ?? "")}的行情">看行情${IC.ext}</button><button class="opm" data-code="${esc(r[0])}" aria-label="选择用哪个网站看行情" aria-haspopup="menu">${IC.caret}</button>` : "";
+      h += `<td class="${cls}${c.key === "name" ? " nm" : ""}">${cls.includes(" cp") ? `<span class="cpt">${esc(txt ?? "")}</span>${open}` : esc(txt === "" || txt == null ? "—" : txt)}</td>`;
     }
     h += `<td class="addcol"></td></tr>`;
   }
@@ -1454,7 +1455,7 @@ function drawTable() {
   };
   $("#tbl tbody").onmouseover = (e) => {
     const ob = e.target.closest(".opn, .opm");
-    if (ob) { showTip(ob, ob.classList.contains("opn") ? `在${OPEN[openDefault()].name}打开` : "选择打开方式"); return; }
+    if (ob) { showTip(ob, ob.classList.contains("opn") ? `在${OPEN[openDefault()].name}网站打开` : "换一个网站看"); return; }
     const td = e.target.closest("td.cp");
     if (td && (!td.contains(e.relatedTarget) || e.relatedTarget?.closest?.(".opn, .opm"))) showTip(td, tipText(td));
   };
