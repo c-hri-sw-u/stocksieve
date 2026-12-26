@@ -379,6 +379,7 @@
   .pastebox .row2 .err2 { color: var(--down, #c0392b); font-size: 13px; flex: 1; }
   .pastebox .row2 .primary { width: auto; padding: 0 22px; }
   .rule .codeacts { display: flex; gap: 8px; flex-wrap: wrap; }
+  .rule .codeacts .fold { margin-left: auto; }
   .pop { position: absolute; left: -1px; right: -1px; top: calc(100% + 8px); z-index: 5; background: var(--bg); border: 1px solid var(--box); border-radius: 14px; box-shadow: 0 12px 32px rgba(0,0,0,.12); display: none; overflow: hidden; }
   [data-theme="dark"] .pop { box-shadow: 0 12px 32px rgba(0,0,0,.6); }
   .pop.open { display: block; }
@@ -675,9 +676,10 @@ async function run(opts = {}) {
       j = await r.json();
       if (!r.ok) { const d = j.detail || {}; throw new Error(d.message || (typeof d === "string" ? d : r.statusText)); }
     }
-    if (opts.saved) { j.understanding = opts.saved.understanding || j.understanding; j.assumptions = opts.saved.assumptions || []; }
+    // 从收藏打开：描述、思路、假设用收藏时存下的（旧收藏没有思路和假设，就留空）
+    if (opts.saved) { j.understanding = opts.saved.understanding || j.understanding; j.assumptions = opts.saved.assumptions || []; j.plan = opts.saved.plan || j.plan || ""; }
     state.current = { query, exampleId: body.example_id || null, code: j.code || body.code || null,
-                      understanding: j.understanding, assumptions: j.assumptions || [], title: opts.title || j.title || null };
+                      understanding: j.understanding, assumptions: j.assumptions || [], plan: j.plan || "", title: opts.title || j.title || null };
     // 新的一次筛选：版本历史从 v1 开始；记下它是否来自某条收藏
     if (!opts.keepVersions) {
       state.versions = [{ cur: state.current, data: j, start: body.start, end: body.end, change: "" }];
@@ -717,13 +719,13 @@ function render(j) {
   if (j.code) h += `<form class="refine" id="refine" autocomplete="off"><input id="refineq" placeholder="在当前结果上修改，例如：排除 ST、市值大于 50 亿" aria-label="修改当前规则"><button id="refinego" aria-label="提交修改" title="提交修改（回车）"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form><div class="refstat" id="refstat" role="status"></div>`;
   h += `<div id="vers"></div>`;
   h += `<div class="rule${fail ? " on" : ""}" id="rule">`;
-  if (j.change) h += `<p class="lbl2" style="margin-top:0">本次修改</p><p>${esc(j.change)}</p>${j.change_detail?.length ? `<ul>${j.change_detail.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}<p class="lbl2">完整规则</p>`;
-  if (j.understanding) h += `<p>${esc(j.understanding)}</p>`;
+  if (j.change) h += `<p class="lbl2" style="margin-top:0">本次修改</p><p>${esc(j.change)}</p>${j.change_detail?.length ? `<ul>${j.change_detail.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}`;
+  if (j.understanding) h += `<p class="lbl2"${j.change ? "" : ' style="margin-top:0"'}>完整规则</p><p>${esc(j.understanding)}</p>`;
   if (j.plan) h += `<p class="lbl2">思路</p><p>${esc(j.plan)}</p>`;
   if (j.reasoning) h += `<details class="think"><summary>查看 AI 的思考过程</summary><div class="tx">${esc(j.reasoning)}</div></details>`;
   if (j.assumptions?.length) h += `<ul>${j.assumptions.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>`;
   if (fail) h += `<p class="err" style="padding:0 0 10px">${esc(j.error)}</p>`;
-  if (j.code) h += `<textarea id="code" spellcheck="false">${esc(j.code)}</textarea><div class="codeacts"><button class="link" id="rerun">运行修改后的代码</button><button class="link" id="copycode">复制代码</button></div>`;
+  if (j.code) h += `<textarea id="code" spellcheck="false">${esc(j.code)}</textarea><div class="codeacts"><button class="link" id="rerun">运行修改后的代码</button><button class="link" id="copycode">复制代码</button><button class="link fold" id="rulefold" aria-label="收起规则">收起</button></div>`;
   h += `</div>`;
   if (!fail) h += `<div class="tw" id="tbl"></div>`;
   $("#result").innerHTML = h;
@@ -733,6 +735,12 @@ function render(j) {
     e.currentTarget.setAttribute("aria-expanded", on);
   };
   if (j.code) $("#rerun").onclick = () => run({ code: $("#code").value });
+  if (j.code) $("#rulefold").onclick = () => {
+    // 和顶部「规则」按钮效果一样；面板很长，收起后把结果顶部拉回视野
+    $("#rule").classList.remove("on");
+    const tg = $("#tg"); tg.setAttribute("aria-expanded", "false");
+    if (tg.getBoundingClientRect().top < 0) tg.scrollIntoView({ block: "start" });
+  };
   if (j.code) $("#copycode").onclick = (e) => {
     const b = e.currentTarget;
     copyText($("#code").value, () => { b.textContent = "已复制"; setTimeout(() => { b.textContent = "复制代码"; }, 1500); });
@@ -837,7 +845,7 @@ async function refineRun(instruction) {
     } finally { prog.stop(); }
     const newQuery = j.query || cur.query;
     state.current = { query: newQuery, exampleId: null, code: j.code, understanding: j.understanding,
-                      assumptions: j.assumptions || [], title: j.title || null };
+                      assumptions: j.assumptions || [], plan: j.plan || "", title: j.title || null };
     q.value = newQuery; q.dispatchEvent(new Event("input")); state.exampleId = null;
     state.versions.push({ cur: state.current, data: j, start: body.start, end: body.end, change: j.change || "", ms: Date.now() - t0 });
     state.vi = state.versions.length - 1;
@@ -944,7 +952,7 @@ function drawFav() {
     u.title = "用修改后的规则覆盖原来的收藏";
     u.onclick = () => {
       const cur = state.current;
-      storeSaved(loadSaved().map((x) => (x.id === origin.id ? { ...x, query: cur.query, code: cur.code, understanding: cur.understanding, columns: currentColPrefs(), last_run_at: nowISO() } : x)));
+      storeSaved(loadSaved().map((x) => (x.id === origin.id ? { ...x, query: cur.query, code: cur.code, understanding: cur.understanding, plan: cur.plan || "", assumptions: cur.assumptions || [], columns: currentColPrefs(), last_run_at: nowISO() } : x)));
       drawFav();
     };
     b.after(u);
@@ -970,7 +978,7 @@ function toggleFav() {
   if (hit) { storeSaved(list.filter((s) => s !== hit)); drawFav(); return; }
   const t = nowISO();
   list.push({ id: Date.now().toString(36), name: (cur.title || cur.query).slice(0, 16) || "未命名规则", query: cur.query,
-              market: $("#market").value, understanding: cur.understanding, code: cur.code, columns: currentColPrefs(), created_at: t, last_run_at: t });
+              market: $("#market").value, understanding: cur.understanding, plan: cur.plan || "", assumptions: cur.assumptions || [], code: cur.code, columns: currentColPrefs(), created_at: t, last_run_at: t });
   storeSaved(list);
   const inp = drawFav();
   inp?.focus(); inp?.select();
