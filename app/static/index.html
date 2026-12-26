@@ -40,7 +40,8 @@
   .disclaimer { position: absolute; left: 50%; transform: translateX(-50%); font-size: 12px; color: var(--muted); white-space: nowrap; pointer-events: none; }
   .foot-disc { display: none; }
   @media (max-width: 639px) { .top .disclaimer { display: none; } .foot-disc { display: block; margin-bottom: 4px; } }
-  .hero { width: 100%; max-width: 720px; margin: auto; padding: 0 16px 6vh; }
+  /* 首页：输入框放在视觉中心略偏上，下面的示例不把它往上顶 */
+  .hero { width: 100%; max-width: 720px; margin: auto; padding: 14vh 16px 4vh; }
   body.has-result .hero { display: none; }
   h1 { font-size: 32px; font-weight: 700; margin: 0 0 10px; text-align: center; letter-spacing: -.01em; }
   .lead { text-align: center; color: var(--muted); margin: 0 0 24px; font-size: 16px; }
@@ -71,7 +72,7 @@
   .go:disabled { opacity: .35; cursor: default; }
   @media (max-width: 520px) { .go { width: 100%; justify-content: center; margin-left: 0; } }
 
-  .examples { margin-top: 32px; text-align: center; }
+  .examples { margin-top: 28px; text-align: center; }
   .exl { display: block; font-size: 14px; color: var(--muted); margin-bottom: 10px; }
   .chipsrow { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
   .chipsrow button { border: 1px solid var(--box); background: none; border-radius: 999px; padding: 7px 16px; font-size: 15px; color: var(--text); }
