@@ -15,12 +15,12 @@
 </script>
 <style>
   :root, [data-theme="light"] {
-    --bg: #ffffff; --text: #000000; --muted: #555555; --line: #e6e6e6; --box: #d0d0d0;
-    --hover: #f5f5f5; --up: #d00000; --down: #007a3d; --err: #c00000; --ok: #16a34a; --warn: #d97706; --scrim: rgba(0,0,0,.18);
+    --bg: #ffffff; --text: #0a0a0a; --muted: #555555; --line: #ececec; --box: #d9d9d9;
+    --hover: #f6f6f5; --up: #d00000; --down: #007a3d; --err: #c00000; --ok: #16a34a; --warn: #d97706; --scrim: rgba(0,0,0,.18);
   }
   [data-theme="dark"] {
-    --bg: #000000; --text: #ffffff; --muted: #ababab; --line: #262626; --box: #404040;
-    --hover: #141414; --up: #ff5c5c; --down: #2fd47a; --err: #ff6b6b; --ok: #2fd47a; --warn: #f5a524; --scrim: rgba(0,0,0,.6);
+    --bg: #0a0a0a; --text: #f5f5f5; --muted: #ababab; --line: #232323; --box: #3a3a3a;
+    --hover: #161616; --up: #ff5c5c; --down: #2fd47a; --err: #ff6b6b; --ok: #2fd47a; --warn: #f5a524; --scrim: rgba(0,0,0,.6);
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--text); }
@@ -519,6 +519,43 @@
   body.has-result .foot { margin-top: auto; }
 
   .foot { text-align: center; color: var(--muted); font-size: 12px; padding: 40px 16px 24px; }
+  /* ---- 质感：柔和的阴影、统一的圆角和过渡，不加花哨效果 ---- */
+  :root { --sh-1: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.04); --sh-2: 0 2px 6px rgba(0,0,0,.05), 0 16px 40px rgba(0,0,0,.08); --ease: cubic-bezier(.2,.7,.2,1); }
+  [data-theme="dark"] { --sh-1: 0 1px 2px rgba(0,0,0,.5), 0 4px 16px rgba(0,0,0,.35); --sh-2: 0 2px 6px rgba(0,0,0,.5), 0 16px 40px rgba(0,0,0,.6); }
+  button, .chipsrow button, .btn2, .go, .mlink, .ghost, .rename, .opn, .opm, input, select, textarea { transition: background-color .15s var(--ease), border-color .15s var(--ease), color .15s var(--ease), box-shadow .2s var(--ease), opacity .15s var(--ease); }
+  h1 { font-size: 34px; letter-spacing: -.02em; font-weight: 700; }
+  .lead { letter-spacing: .01em; }
+  .box { border-color: var(--line); border-radius: 20px; box-shadow: var(--sh-1); padding: 16px 16px 12px 20px; }
+  .box:focus-within { border-color: var(--box); box-shadow: var(--sh-2); }
+  .go { box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+  .go:hover { opacity: 1; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,.16); }
+  .go { transition: transform .15s var(--ease), box-shadow .2s var(--ease), opacity .15s; }
+  .chipsrow button { border-color: var(--line); background: var(--bg); box-shadow: 0 1px 2px rgba(0,0,0,.03); }
+  .chipsrow button:hover { border-color: var(--box); background: var(--hover); }
+  .saved .chipsrow button { border-color: var(--box); }
+  .rtitle { font-size: 28px; letter-spacing: -.015em; }
+  .btn2 { border-color: var(--line); border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.03); }
+  .btn2:hover, .btn2[aria-expanded="true"] { border-color: var(--box); }
+  .rename { border-color: var(--line); }
+  .refbox { border-radius: 18px; padding: 18px 18px 16px; }
+  .refine input { border-color: var(--line); border-radius: 12px; }
+  .refine input:focus { border-color: var(--box); box-shadow: 0 0 0 3px color-mix(in srgb, var(--text) 6%, transparent); }
+  .refine button { border-radius: 12px; }
+  .rule { border-radius: 18px; background: var(--bg); }
+  tbody tr { transition: background-color .12s; }
+  td { border-bottom-color: var(--line); }
+  th, td { padding-top: 12px; padding-bottom: 12px; }
+  .opn, .opm { border-color: var(--line); }
+  .sorthint .select select { border-color: var(--line); border-radius: 10px; }
+  .drawer { border-left: none; box-shadow: var(--sh-2); transition: transform .28s var(--ease); }
+  .scrim { backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
+  .libdrawer .item { border-radius: 14px; transition: background-color .15s, border-color .15s, box-shadow .2s; }
+  .libdrawer .item:hover, .libdrawer .item.active { box-shadow: var(--sh-1); background: var(--bg); }
+  .toast { border-radius: 12px; box-shadow: var(--sh-2); padding: 10px 10px 10px 18px; }
+  .colpop, .openmenu { border-color: var(--line); box-shadow: var(--sh-2); }
+  .top { padding-top: 20px; padding-bottom: 20px; }
+  @media (prefers-reduced-motion: reduce) { *, .go:hover { transition: none !important; transform: none !important; } }
+
   @media (max-width: 600px) { h1 { font-size: 24px; } }
 </style>
 </head>
