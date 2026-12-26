@@ -559,6 +559,14 @@
   @media (prefers-reduced-motion: reduce) { *, .go:hover { transition: none !important; transform: none !important; } }
 
   @media (max-width: 600px) { h1 { font-size: 24px; } }
+  /* 手机：输入框单独一个框，市场/时间和按钮放在框外，避免提示文字和按钮挤在一起 */
+  @media (max-width: 520px) {
+    .box, .box:focus-within { border: none; box-shadow: none; padding: 0; background: none; border-radius: 0; }
+    .box textarea { display: block; min-height: 120px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--bg); box-shadow: var(--sh-1); }
+    .box textarea:focus, .box textarea:focus-visible { border-color: var(--box); box-shadow: var(--sh-2); }
+    .row { margin-top: 12px; row-gap: 12px; }
+    .go { height: 48px; }
+  }
 </style>
 </head>
 <body>
